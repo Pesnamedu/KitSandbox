@@ -6,9 +6,11 @@ public import Combine
 struct ContentView: View {
     init() {
         print(Date())
+        /*
         print("-reseting all kits")
         songsNames.removeAll()
         songsURLs.removeAll()
+        */
     }
     
     @State private var minAppWidth: CGFloat = 640
@@ -37,11 +39,11 @@ struct ContentView: View {
         .onReceive(timer) { _ in
             if !isEditing {
                 currentTime = Float(player?.currentTime ?? 0.0)
-                if endAudioAt != -1 {
-                    if currentTime >= endAudioAt {
-                        player?.stop()
-                        isPlaying = false
-                    }
+            }
+            if endAudioAt != -1 {
+                if currentTime >= endAudioAt {
+                    player?.stop()
+                    isPlaying = false
                 }
             }
         }
@@ -81,7 +83,9 @@ struct ContentView: View {
                             ForEach(0..<songsNames.count, id: \.self) { index in
                                 ZStack {
                                     Button(action: {
-                                        
+                                        songName = songsNames[index]
+                                        songURL = songsURLs[index]
+                                        STATE = ""
                                     }) {
                                         ZStack {
                                             RoundedRectangle(cornerRadius: 18)
@@ -193,8 +197,16 @@ struct ContentView: View {
         let s = Int(player?.currentTime ?? 0)
         return String(format: "%02d:%02d", s / 60, s % 60)
     }
+    func getCroppedTimeString(startTime: Float) -> String {
+        let s = Int(player?.currentTime ?? 0) - Int(startTime)
+        return String(format: "%02d:%02d", s / 60, s % 60)
+    }
     func getDurationString() -> String{
         let s = Int(player?.duration ?? 0)
+        return String(format: "%02d:%02d", s / 60, s % 60)
+    }
+    func getCroppedDurationString(startTime: Float, endTime: Float) -> String {
+        let s = Int(endTime) - Int(startTime)
         return String(format: "%02d:%02d", s / 60, s % 60)
     }
     
@@ -208,12 +220,20 @@ struct ContentView: View {
                     Button(action: {
                         player?.play()
                         
+                        if playingPlayID != playID {
+                            player?.currentTime = TimeInterval(0.0)
+                            if start != -1 {
+                                player?.currentTime = TimeInterval(start)
+                            }
+                        }
                         playingPlayID = playID
                         isPlaying = player?.isPlaying
                         
-                        if start != -1 {
+                        if start != -1 && currentTime >= end {
                             player?.currentTime = TimeInterval(start)
                         }
+                        
+                        
                         endAudioAt = end
                     }) {
                         Image(systemName: "play.fill")
@@ -259,9 +279,20 @@ struct ContentView: View {
                         Image(systemName: "play.fill")
                     }
                 }
-                
-                TimelineView(.periodic(from: .now, by: 0.1)) { context in
-                    Text(getCurrentTimeString())
+                if playingPlayID == playID {
+                    if start == -1 {
+                        TimelineView(.periodic(from: .now, by: 0.1)) { context in
+                            Text(getCurrentTimeString())
+                                .font(.system(size: 12, weight: .regular, design: .monospaced))
+                        }
+                    } else {
+                        TimelineView(.periodic(from: .now, by: 0.1)) { context in
+                            Text(getCroppedTimeString(startTime: start))
+                                .font(.system(size: 12, weight: .regular, design: .monospaced))
+                        }
+                    }
+                } else {
+                    Text("00:00")
                         .font(.system(size: 12, weight: .regular, design: .monospaced))
                 }
                 if playingPlayID == playID {
@@ -288,9 +319,20 @@ struct ContentView: View {
                 } else {
                     Slider(value: $placeholderVar, in: 0...1).frame(width: 200)
                 }
-                
-                TimelineView(.periodic(from: .now, by: 1)) { context in
-                    Text(getDurationString())
+                if playingPlayID == playID {
+                    if start == -1 {
+                        TimelineView(.periodic(from: .now, by: 1)) { context in
+                            Text(getDurationString())
+                                .font(.system(size: 12, weight: .regular, design: .monospaced))
+                        }
+                    } else {
+                        TimelineView(.periodic(from: .now, by: 1)) { context in
+                            Text(getCroppedDurationString(startTime: start, endTime: end))
+                                .font(.system(size: 12, weight: .regular, design: .monospaced))
+                        }
+                    }
+                } else {
+                    Text("00:00")
                         .font(.system(size: 12, weight: .regular, design: .monospaced))
                 }
             }
