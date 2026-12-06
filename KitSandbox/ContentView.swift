@@ -37,34 +37,43 @@ struct ContentView: View {
         .onReceive(timer) { _ in
             if !isEditing {
                 currentTime = Float(player?.currentTime ?? 0.0)
+                if endAudioAt != -1 {
+                    if currentTime >= endAudioAt {
+                        player?.stop()
+                        isPlaying = false
+                    }
+                }
             }
         }
     }
     
     var debugTest: some View {
         ZStack {
-            
-            audioControls()
+            audioControls(url: songURL, start: -1.0, end: -1.0, playID: 0)
                 .padding(.top, 150)
+            audioControls(url: songURL, start: 60, end: 70, playID: 1)
+                .padding(.top, 100)
         }
     }
     
     var mainMenu: some View {
         ZStack {
             if songsNames.isEmpty {
-                Button(action: {
-                    STATE = "start"
-                }) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 18)
-                            .foregroundStyle(Color.blue)
-                            .frame(width: 150, height: 150)
-                        Image(systemName: "plus.app")
-                            .font(.system(size: 100))
-                    }
-                }.buttonStyle(.plain)
-                Text("Create new Kit")
-                    .padding(.top, 180)
+                Group {
+                    Button(action: {
+                        STATE = "start"
+                    }) {
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 18)
+                                .foregroundStyle(Color.blue)
+                                .frame(width: 150, height: 150)
+                            Image(systemName: "plus.app")
+                                .font(.system(size: 100))
+                        }
+                    }.buttonStyle(.plain)
+                    Text("Create new Kit")
+                        .padding(.top, 180)
+                }.padding(.bottom, 180)
             } else {
                 VStack {
                     ScrollView {
@@ -189,17 +198,27 @@ struct ContentView: View {
         return String(format: "%02d:%02d", s / 60, s % 60)
     }
     
-    func audioControls() -> some View {
+    @State private var endAudioAt: Float = -1
+    @State private var playingPlayID: Int = -1
+    @State private var placeholderVar: Double = 0.0
+    func audioControls(url: URL, start: Float, end: Float, playID: Int) -> some View {
         ZStack {
             HStack {
                 if isPlaying == false {
                     Button(action: {
                         player?.play()
+                        
+                        playingPlayID = playID
                         isPlaying = player?.isPlaying
+                        
+                        if start != -1 {
+                            player?.currentTime = TimeInterval(start)
+                        }
+                        endAudioAt = end
                     }) {
                         Image(systemName: "play.fill")
                     }
-                } else if isPlaying == true {
+                } else if isPlaying == true && playingPlayID == playID {
                     Button(action: {
                         player?.pause()
                         isPlaying = player?.isPlaying
@@ -211,11 +230,27 @@ struct ContentView: View {
                 } else {
                     Button(action: {
                         do {
-                            player = try AVAudioPlayer(contentsOf: songURL)
+                            player = try AVAudioPlayer(contentsOf: url)
                             player?.play()
+                            
+                            playingPlayID = playID
                             isPlaying = player?.isPlaying
+                            
                             currentTime = Float(player?.currentTime ?? 0.67)
-                            duration = Float(player?.duration ?? 0.67)
+                            if start == -1 {
+                                player?.currentTime = TimeInterval(0.0)
+                                currentTime = Float(player?.currentTime ?? 0.67)
+                            } else {
+                                player?.currentTime = TimeInterval(start)
+                                print("player?.currentTime set to \(start) and is now \(player?.currentTime, default: "default")")
+                            }
+                            if end == -1 {
+                                duration = Float(player?.duration ?? 0.67)
+                            } else {
+                                duration = end - start
+                                endAudioAt = end
+                            }
+                            
                         }
                         catch {
                             print("something went wrong")
@@ -229,15 +264,30 @@ struct ContentView: View {
                     Text(getCurrentTimeString())
                         .font(.system(size: 12, weight: .regular, design: .monospaced))
                 }
-                
-                Slider(
-                    value: $currentTime,
-                    in: 0...duration,
-                    onEditingChanged: { editing in
-                        isEditing = editing
-                        player?.currentTime = TimeInterval(currentTime)
+                if playingPlayID == playID {
+                    if start == -1 {
+                        Slider(
+                            value: $currentTime,
+                            in: 0...Float(player?.duration ?? 10000),
+                            onEditingChanged: { editing in
+                                isEditing = editing
+                                player?.currentTime = TimeInterval(currentTime)
+                            }
+                        ).frame(width: 200)
+                            .overlay {Text("start == -1")}
+                    } else {
+                        Slider(
+                            value: $currentTime,
+                            in: start...end,
+                            onEditingChanged: { editing in
+                                isEditing = editing
+                                player?.currentTime = TimeInterval(currentTime)
+                            }
+                        ).frame(width: 200)
                     }
-                ).frame(width: 200)
+                } else {
+                    Slider(value: $placeholderVar, in: 0...1).frame(width: 200)
+                }
                 
                 TimelineView(.periodic(from: .now, by: 1)) { context in
                     Text(getDurationString())
