@@ -25,15 +25,16 @@ struct ContentView: View {
     @State private var songName: String = ""
     @State private var songURL: URL = URL(fileURLWithPath: "")
     @State private var disabledMessage: String = ""
-    
+    //MARK: Body
     let timer = Timer.publish(every: 0.02, on: .main, in: .common).autoconnect()
     var body: some View {
         ZStack {
             switch STATE {
-            case "main": mainMenu
-            case "start": startMenu
+            case "main": mainMenuView
+            case "start": startMenuView
+            case "trim": trimSongView
                 
-            default: debugTest
+            default: debugTestView
             }
         }.frame(minWidth: minAppWidth, maxWidth: 10000, minHeight: minAppHeight, maxHeight: 10000)
         .onReceive(timer) { _ in
@@ -48,8 +49,8 @@ struct ContentView: View {
             }
         }
     }
-    
-    var debugTest: some View {
+    //MARK: Debug test
+    var debugTestView: some View {
         ZStack {
             audioControls(url: songURL, start: -1.0, end: -1.0, playID: 0)
                 .padding(.top, 150)
@@ -57,8 +58,8 @@ struct ContentView: View {
                 .padding(.top, 100)
         }
     }
-    
-    var mainMenu: some View {
+    //MARK: Main menu
+    var mainMenuView: some View {
         ZStack {
             if songsNames.isEmpty {
                 Group {
@@ -80,25 +81,43 @@ struct ContentView: View {
                 VStack {
                     ScrollView {
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 190, maximum: 250))]) {
-                            ForEach(0..<songsNames.count, id: \.self) { index in
-                                ZStack {
-                                    Button(action: {
-                                        songName = songsNames[index]
-                                        songURL = songsURLs[index]
-                                        STATE = ""
-                                    }) {
-                                        ZStack {
-                                            RoundedRectangle(cornerRadius: 18)
-                                                .foregroundStyle(Color.gray)
-                                                .frame(width: 150, height: 150)
-                                            Image(systemName: "photo")
-                                                .font(.system(size: 80))
-                                                .allowsHitTesting(false)
-                                        }
-                                    }.buttonStyle(.plain)
-                                    Text(songsNames[index])
-                                        .padding(.top, 180)
-                                }.frame(width: 150, height: 180)
+                            ForEach(0..<songsNames.count + 1, id: \.self) { index in
+                                if index < songsNames.count {
+                                    ZStack {
+                                        Button(action: {
+                                            songName = songsNames[index]
+                                            songURL = songsURLs[index]
+                                            STATE = ""
+                                        }) {
+                                            ZStack {
+                                                RoundedRectangle(cornerRadius: 18)
+                                                    .foregroundStyle(Color.gray)
+                                                    .frame(width: 150, height: 150)
+                                                Image(systemName: "photo")
+                                                    .font(.system(size: 80))
+                                                    .allowsHitTesting(false)
+                                            }
+                                        }.buttonStyle(.plain)
+                                        Text(songsNames[index])
+                                            .padding(.top, 180)
+                                    }.frame(width: 150, height: 180)
+                                } else {
+                                    ZStack {
+                                        Button(action: {
+                                            STATE = "start"
+                                        }) {
+                                            ZStack {
+                                                RoundedRectangle(cornerRadius: 18)
+                                                    .foregroundStyle(Color.blue)
+                                                    .frame(width: 150, height: 150)
+                                                Image(systemName: "plus.app")
+                                                    .font(.system(size: 100))
+                                            }
+                                        }.buttonStyle(.plain)
+                                        Text("Create a new kit")
+                                            .padding(.top, 180)
+                                    }
+                                }
                             }
                         }.padding(.top, 10)
                     }.padding(.horizontal, 20)
@@ -112,8 +131,8 @@ struct ContentView: View {
             }.sharedBackgroundVisibility(.hidden)
         }
     }
-    
-    var startMenu: some View {
+    //MARK: Start menu
+    var startMenuView: some View {
         ZStack {
             Button(action: {
                 
@@ -158,9 +177,22 @@ struct ContentView: View {
                         .padding(.bottom, 20)
                 } else {
                     Button("Continue") {
-                        STATE = ""
+                        
                         songsNames.append(songName)
                         songsURLs.append(songURL)
+
+                        Task {
+                            do {
+                                player = try AVAudioPlayer(contentsOf: songURL)
+                                songsDurations.append(Float(player?.duration ?? 0.67))
+                                print(player?.duration ?? "Err loading duration")
+                            } catch {
+                                print("Failed to load duration: \\(error)")
+                            }
+                            print("Songs Durations \(songsDurations)")
+                            STATE = "trim"
+                        }
+                        
                     }.buttonStyle(.glassProminent)
                         .padding(.bottom, 20)
                 }
@@ -189,6 +221,66 @@ struct ContentView: View {
             }.sharedBackgroundVisibility(.hidden)
         }
     }
+    //MARK: Trimming
+    @State private var kitsMainMenu: [String] = [] ///This will play in the lobby when not playing any match.
+    @State private var kitsChooseTeam: [String] = [] ///This will play while player chooses teams on the start of a match.
+    @State private var kitsMatchStart: [String] = [] ///This will play when the match begins, while the game loads.
+    @State private var kitsRoundStart: [String] = [] ///This will play on the start of every round.
+    @State private var kitsAction: [String] = [] ///This will play when freeze time ends and action begins.
+    @State private var kitsBombPlanted: [String] = [] ///This will play after the bomb has been planted.
+    @State private var kitsBomb10SecondsCountdown: [String] = [] ///This will start playing 10 seconds before the bomb explodes.
+    @State private var kitsRound10SecondsCountdown: [String] = [] ///This will start playing 10 seconds before the round ends.
+    @State private var kitsRoundWon: [String] = [] ///This will play when your team wins a round and the MVP doesn's have a Music kit.
+    @State private var kitsRoundLost: [String] = [] ///This will play when your team loses a round and the MVP doesn's have a Music kit.
+    @State private var kitsDeathCamera: [String] = [] ///This will play after the player dies and views the death camera.
+    @State private var kitsMVPAnthemVariation1: [String] = [] /// This will play when the player is MVP.
+    @State private var kitsMVPAnthemVariation2: [String] = [] /// This will play when the player is MVP.
+    @State private var kitsMatchEnd: [String] = [] ///This will play when the match ends.
+    
+    @State private var songsDurations: [Float] = []
+    
+    @State private var trimming: String = "Main Menu"
+    @State private var startTrim: String = ""
+    @State private var endTrim: String = ""
+    
+    @State private var previewStart: Float = 0.0
+    @State private var previewEnd: Float = 0.0
+    var trimSongView: some View {
+        ZStack {
+            if trimming == "Main Menu" {
+                VStack {
+                    Spacer()
+                    Text("Duration: \(songsDurations[songsDurations.count - 1])")
+                }
+                
+                HStack {
+                    TextField("Start", text: $startTrim)
+                        .frame(width: 200)
+                        .onChange(of: startTrim) { _, newValue in
+                            startTrim = newValue.filter { $0.isNumber || $0 == "."}
+                            if Float(startTrim) ?? 0.0 == 0.0 {
+                                previewStart = -1
+                            } else {
+                                previewStart = Float(startTrim)!
+                            }
+                        }
+                    TextField("End", text: $endTrim)
+                        .frame(width: 200)
+                        .onChange(of: endTrim) { _, newValue in
+                            endTrim = newValue.filter { $0.isNumber || $0 == "."}
+                            if Float(endTrim) ?? 0.0 == 0.0 {
+                                previewEnd = -1
+                            } else {
+                                previewEnd = Float(endTrim)!
+                            }
+                        }
+                }.padding(.top, 50)
+                audioControls(url: songURL, start: previewStart, end: previewEnd, playID: 100)
+            }
+        }
+    }
+    
+    //MARK: Audio controls
     @State private var isPlaying: Bool? = nil
     @State private var currentTime: Float = 0.0
     @State private var duration: Float = 0.0
