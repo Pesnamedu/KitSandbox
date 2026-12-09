@@ -3,14 +3,21 @@ import Playgrounds
 import AVFoundation
 public import Combine
 
+struct trimms: Codable, Equatable {
+    let id: Int
+    let kitPart: String
+    let startTrim: Float
+    let endTrim: Float
+}
+
 struct ContentView: View {
     init() {
         print(Date())
-        /*
+        
         print("-reseting all kits")
         songsNames.removeAll()
         songsURLs.removeAll()
-        */
+        
     }
     
     @State private var minAppWidth: CGFloat = 640
@@ -21,7 +28,7 @@ struct ContentView: View {
     @State private var player: AVAudioPlayer?
     @State private var pickSong: Bool = false
     @AppStorage("songURLs") private var songsURLs: [URL] = []
-    @AppStorage("songNames") private var songsNames: [String] = []// "Kokot", "Kit2", "Name", "TuffAura", "Blablablablabla", "blublublu2", "hairyniggaremastered2"]
+    @AppStorage("songNames") private var songsNames: [String] = []
     @State private var songName: String = ""
     @State private var songURL: URL = URL(fileURLWithPath: "")
     @State private var disabledMessage: String = ""
@@ -52,19 +59,22 @@ struct ContentView: View {
     //MARK: Debug test
     var debugTestView: some View {
         ZStack {
-            audioControls(url: songURL, start: -1.0, end: -1.0, playID: 0)
-                .padding(.top, 150)
-            audioControls(url: songURL, start: 60, end: 70, playID: 1)
-                .padding(.top, 100)
+            ForEach(0...13, id: \.self) { index in
+                audioControls(url: songURL, start: -1.0, end: -1.0, playID: 0, isTrimming: false)
+                    .padding(.top, 150)
+            }
+            
         }
     }
     //MARK: Main menu
+    @State private var kitID: Int = 0
     var mainMenuView: some View {
         ZStack {
             if songsNames.isEmpty {
                 Group {
                     Button(action: {
                         STATE = "start"
+                        kitID = 0
                     }) {
                         ZStack {
                             RoundedRectangle(cornerRadius: 18)
@@ -105,6 +115,7 @@ struct ContentView: View {
                                     ZStack {
                                         Button(action: {
                                             STATE = "start"
+                                            kitID = songsNames.count
                                         }) {
                                             ZStack {
                                                 RoundedRectangle(cornerRadius: 18)
@@ -222,61 +233,104 @@ struct ContentView: View {
         }
     }
     //MARK: Trimming
-    @State private var kitsMainMenu: [String] = [] ///This will play in the lobby when not playing any match.
-    @State private var kitsChooseTeam: [String] = [] ///This will play while player chooses teams on the start of a match.
-    @State private var kitsMatchStart: [String] = [] ///This will play when the match begins, while the game loads.
-    @State private var kitsRoundStart: [String] = [] ///This will play on the start of every round.
-    @State private var kitsAction: [String] = [] ///This will play when freeze time ends and action begins.
-    @State private var kitsBombPlanted: [String] = [] ///This will play after the bomb has been planted.
-    @State private var kitsBomb10SecondsCountdown: [String] = [] ///This will start playing 10 seconds before the bomb explodes.
-    @State private var kitsRound10SecondsCountdown: [String] = [] ///This will start playing 10 seconds before the round ends.
-    @State private var kitsRoundWon: [String] = [] ///This will play when your team wins a round and the MVP doesn's have a Music kit.
-    @State private var kitsRoundLost: [String] = [] ///This will play when your team loses a round and the MVP doesn's have a Music kit.
-    @State private var kitsDeathCamera: [String] = [] ///This will play after the player dies and views the death camera.
-    @State private var kitsMVPAnthemVariation1: [String] = [] /// This will play when the player is MVP.
-    @State private var kitsMVPAnthemVariation2: [String] = [] /// This will play when the player is MVP.
-    @State private var kitsMatchEnd: [String] = [] ///This will play when the match ends.
-    
+    @State private var kitsTrimms: [trimms] = [] ///This will play in the lobby when not playing any match.
+    /*
+    @State private var kitsChooseTeam: [songTrimms] = [] ///This will play while player chooses teams on the start of a match.
+    @State private var kitsMatchStart: [songTrimms] = [] ///This will play when the match begins, while the game loads.
+    @State private var kitsRoundStart: [songTrimms] = [] ///This will play on the start of every round.
+    @State private var kitsAction: [songTrimms] = [] ///This will play when freeze time ends and action begins.
+    @State private var kitsBombPlanted: [songTrimms] = [] ///This will play after the bomb has been planted.
+    @State private var kitsBomb10SecondsCountdown: [songTrimms] = [] ///This will start playing 10 seconds before the bomb explodes.
+    @State private var kitsRound10SecondsCountdown: [songTrimms] = [] ///This will start playing 10 seconds before the round ends.
+    @State private var kitsRoundWon: [songTrimms] = [] ///This will play when your team wins a round and the MVP doesn's have a Music kit.
+    @State private var kitsRoundLost: [songTrimms] = [] ///This will play when your team loses a round and the MVP doesn's have a Music kit.
+    @State private var kitsDeathCamera: [songTrimms] = [] ///This will play after the player dies and views the death camera.
+    @State private var kitsMVPAnthemVariation1: [songTrimms] = [] /// This will play when the player is MVP.
+    @State private var kitsMVPAnthemVariation2: [songTrimms] = [] /// This will play when the player is MVP.
+    @State private var kitsMatchEnd: [songTrimms] = [] ///This will play when the match ends.
+    */
+    @State private var partNumber: Int = 0
+    let kitPartsList: [String] = ["Main Menu", "Match Start", "Choose Team", "RoundStart", "Round Won", "Round Lost", "Match End", "Action", "Bomb Planted", "Bomb 10 Seconds Countdown", "Round 10 Seconds Countdown", "Death Camera", "MVP Anthem Var 1", "MVP Anthem Var 2"]
     @State private var songsDurations: [Float] = []
     
     @State private var trimming: String = "Main Menu"
-    @State private var startTrim: String = ""
-    @State private var endTrim: String = ""
+    @State private var startTrim: String = "0.0"
+    @State private var endTrim: String = "0.0"
     
     @State private var previewStart: Float = 0.0
     @State private var previewEnd: Float = 0.0
     var trimSongView: some View {
         ZStack {
-            if trimming == "Main Menu" {
-                VStack {
-                    Spacer()
-                    Text("Duration: \(songsDurations[songsDurations.count - 1])")
-                }
-                
-                HStack {
-                    TextField("Start", text: $startTrim)
-                        .frame(width: 200)
-                        .onChange(of: startTrim) { _, newValue in
-                            startTrim = newValue.filter { $0.isNumber || $0 == "."}
-                            if Float(startTrim) ?? 0.0 == 0.0 {
-                                previewStart = -1
-                            } else {
-                                previewStart = Float(startTrim)!
-                            }
-                        }
-                    TextField("End", text: $endTrim)
-                        .frame(width: 200)
-                        .onChange(of: endTrim) { _, newValue in
-                            endTrim = newValue.filter { $0.isNumber || $0 == "."}
-                            if Float(endTrim) ?? 0.0 == 0.0 {
-                                previewEnd = -1
-                            } else {
-                                previewEnd = Float(endTrim)!
-                            }
-                        }
-                }.padding(.top, 50)
-                audioControls(url: songURL, start: previewStart, end: previewEnd, playID: 100)
+            VStack {
+                Text("Main Menu")
+                    .font(.title)
+                    .padding(.top, 160)
+                Text("This will play in the lobby when not playing any match.")
+                Spacer()
             }
+            VStack {
+                Spacer()
+                Text("Duration: \(songsDurations[songsDurations.count - 1])")
+            }
+            
+            HStack {
+                TextField("Start", text: $startTrim)
+                    .frame(width: 45)
+                    .onChange(of: startTrim) { _, newValue in
+                        startTrim = newValue.filter { $0.isNumber || $0 == "."}
+                    }
+                TextField("End", text: $endTrim)
+                    .frame(width: 45)
+                    .padding(.leading, 210)
+                    .onChange(of: endTrim) { _, newValue in
+                        endTrim = newValue.filter { $0.isNumber || $0 == "."}
+                    }
+            }.padding(.bottom, 80)
+                .padding(.leading, 52)
+            
+            if Float(startTrim) ?? 0.0 < Float(endTrim) ?? 0.0 && Float(endTrim) ?? 0.0 < songsDurations[songsDurations.count - 1]{
+                Button(action: {
+                    if Float(startTrim) ?? 0.0 == 0.0 {
+                        previewStart = -1
+                    } else {
+                        previewStart = Float(startTrim)!
+                    }
+                    if Float(endTrim) ?? 0.0 == 0.0 {
+                        previewEnd = -1
+                    } else {
+                        previewEnd = Float(endTrim)!
+                    }
+                    
+                }) {
+                    Text("Save trim")
+                }.buttonStyle(.glassProminent)
+                    .padding(.top, 10)
+            } else {
+                Button(action: {
+                    print("didnt save")
+                }) {
+                    Text("Save trim")
+                }.buttonStyle(.glass)
+                    .padding(.top, 10)
+            }
+            
+            audioControls(url: songURL, start: previewStart, end: previewEnd, playID: 100, isTrimming: true)
+                .padding(.bottom, 80)
+            
+            Button(action: {
+                kitsTrimms.append(trimms(id: <#T##Int#>, kitPart: <#T##String#>, startTrim: <#T##Float#>, endTrim: <#T##Float#>))
+                
+                
+                
+            }) {
+                Text("Save & Continue")
+            }.buttonStyle(.glassProminent)
+        
+        }.toolbar {
+            ToolbarItem(placement: .principal) {
+                Text("Trim song")
+                    .font(.system(size: 25, weight: .bold, design: .default))
+            }.sharedBackgroundVisibility(.hidden)
         }
     }
     
@@ -305,12 +359,15 @@ struct ContentView: View {
     @State private var endAudioAt: Float = -1
     @State private var playingPlayID: Int = -1
     @State private var placeholderVar: Double = 0.0
-    func audioControls(url: URL, start: Float, end: Float, playID: Int) -> some View {
+    func audioControls(url: URL, start: Float, end: Float, playID: Int, isTrimming: Bool) -> some View {
         ZStack {
             HStack {
                 if isPlaying == false {
                     Button(action: {
                         player?.play()
+                        if Float(player?.currentTime ?? 0.0) < start {
+                            player?.currentTime = TimeInterval(start)
+                        }
                         
                         if playingPlayID != playID {
                             player?.currentTime = TimeInterval(0.0)
@@ -371,22 +428,24 @@ struct ContentView: View {
                         Image(systemName: "play.fill")
                     }
                 }
-                if playingPlayID == playID {
-                    if start == -1 {
-                        TimelineView(.periodic(from: .now, by: 0.1)) { context in
-                            Text(getCurrentTimeString())
-                                .font(.system(size: 12, weight: .regular, design: .monospaced))
+                if !isTrimming {
+                    if playingPlayID == playID {
+                        if start == -1 {
+                            TimelineView(.periodic(from: .now, by: 0.1)) { context in
+                                Text(getCurrentTimeString())
+                                    .font(.system(size: 12, weight: .regular, design: .monospaced))
+                            }
+                        } else {
+                            TimelineView(.periodic(from: .now, by: 0.1)) { context in
+                                Text(getCroppedTimeString(startTime: start))
+                                    .font(.system(size: 12, weight: .regular, design: .monospaced))
+                            }
                         }
                     } else {
-                        TimelineView(.periodic(from: .now, by: 0.1)) { context in
-                            Text(getCroppedTimeString(startTime: start))
-                                .font(.system(size: 12, weight: .regular, design: .monospaced))
-                        }
+                        Text("00:00")
+                            .font(.system(size: 12, weight: .regular, design: .monospaced))
                     }
-                } else {
-                    Text("00:00")
-                        .font(.system(size: 12, weight: .regular, design: .monospaced))
-                }
+                } else { Text("00:00").opacity(0.0001) }
                 if playingPlayID == playID {
                     if start == -1 {
                         Slider(
@@ -411,22 +470,24 @@ struct ContentView: View {
                 } else {
                     Slider(value: $placeholderVar, in: 0...1).frame(width: 200)
                 }
-                if playingPlayID == playID {
-                    if start == -1 {
-                        TimelineView(.periodic(from: .now, by: 1)) { context in
-                            Text(getDurationString())
-                                .font(.system(size: 12, weight: .regular, design: .monospaced))
+                if !isTrimming {
+                    if playingPlayID == playID {
+                        if start == -1 {
+                            TimelineView(.periodic(from: .now, by: 1)) { context in
+                                Text(getDurationString())
+                                    .font(.system(size: 12, weight: .regular, design: .monospaced))
+                            }
+                        } else {
+                            TimelineView(.periodic(from: .now, by: 1)) { context in
+                                Text(getCroppedDurationString(startTime: start, endTime: end))
+                                    .font(.system(size: 12, weight: .regular, design: .monospaced))
+                            }
                         }
                     } else {
-                        TimelineView(.periodic(from: .now, by: 1)) { context in
-                            Text(getCroppedDurationString(startTime: start, endTime: end))
-                                .font(.system(size: 12, weight: .regular, design: .monospaced))
-                        }
+                        Text("00 : 00 ")
+                            .font(.system(size: 12, weight: .regular, design: .monospaced))
                     }
-                } else {
-                    Text("00:00")
-                        .font(.system(size: 12, weight: .regular, design: .monospaced))
-                }
+                } else { Text("00:00").opacity(0.00001) }
             }
         }//.background(Color.gray.opacity(0.2))
         .clipShape(Capsule())
