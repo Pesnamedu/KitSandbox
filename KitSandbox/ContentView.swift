@@ -201,6 +201,7 @@ struct ContentView: View {
                                 print("Failed to load duration: \\(error)")
                             }
                             print("Songs Durations \(songsDurations)")
+                            partNumber = 0
                             STATE = "trim"
                         }
                         
@@ -234,23 +235,11 @@ struct ContentView: View {
     }
     //MARK: Trimming
     @State private var kitsTrimms: [trimms] = [] ///This will play in the lobby when not playing any match.
-    /*
-    @State private var kitsChooseTeam: [songTrimms] = [] ///This will play while player chooses teams on the start of a match.
-    @State private var kitsMatchStart: [songTrimms] = [] ///This will play when the match begins, while the game loads.
-    @State private var kitsRoundStart: [songTrimms] = [] ///This will play on the start of every round.
-    @State private var kitsAction: [songTrimms] = [] ///This will play when freeze time ends and action begins.
-    @State private var kitsBombPlanted: [songTrimms] = [] ///This will play after the bomb has been planted.
-    @State private var kitsBomb10SecondsCountdown: [songTrimms] = [] ///This will start playing 10 seconds before the bomb explodes.
-    @State private var kitsRound10SecondsCountdown: [songTrimms] = [] ///This will start playing 10 seconds before the round ends.
-    @State private var kitsRoundWon: [songTrimms] = [] ///This will play when your team wins a round and the MVP doesn's have a Music kit.
-    @State private var kitsRoundLost: [songTrimms] = [] ///This will play when your team loses a round and the MVP doesn's have a Music kit.
-    @State private var kitsDeathCamera: [songTrimms] = [] ///This will play after the player dies and views the death camera.
-    @State private var kitsMVPAnthemVariation1: [songTrimms] = [] /// This will play when the player is MVP.
-    @State private var kitsMVPAnthemVariation2: [songTrimms] = [] /// This will play when the player is MVP.
-    @State private var kitsMatchEnd: [songTrimms] = [] ///This will play when the match ends.
-    */
+    
     @State private var partNumber: Int = 0
-    let kitPartsList: [String] = ["Main Menu", "Match Start", "Choose Team", "RoundStart", "Round Won", "Round Lost", "Match End", "Action", "Bomb Planted", "Bomb 10 Seconds Countdown", "Round 10 Seconds Countdown", "Death Camera", "MVP Anthem Var 1", "MVP Anthem Var 2"]
+    let kitPartsNames: [String] = ["Main Menu", "Match Start", "Choose Team", "RoundStart", "Round Won", "Round Lost", "Match End", "Action", "Bomb Planted", "Bomb 10 Seconds Countdown", "Round 10 Seconds Countdown", "Death Camera", "MVP Anthem Var 1", "MVP Anthem Var 2"]
+    let kitPartsHints: [String] = ["This will play in the lobby when not playing any match.", "This will play when the match begins, while the game loads.", "This will play while player chooses teams on the start of a match.", "This will play on the start of every round.", "This will play when your team wins a round and the MVP doesn's have a Music kit.", "This will play when your team loses a round and the MVP doesn's have a Music kit.", "This will play when the match ends.", "This will play when freeze time ends and action begins.", "This will play after the bomb has been planted.", "This will start playing 10 seconds before the bomb explodes.", "This will start playing 10 seconds before the round ends.", "This will play after the player dies and views the death camera.", "This will play when the player is MVP.", "This will play when the player is MVP."]
+    
     @State private var songsDurations: [Float] = []
     
     @State private var trimming: String = "Main Menu"
@@ -262,10 +251,10 @@ struct ContentView: View {
     var trimSongView: some View {
         ZStack {
             VStack {
-                Text("Main Menu")
+                Text(kitPartsNames[partNumber])
                     .font(.title)
                     .padding(.top, 160)
-                Text("This will play in the lobby when not playing any match.")
+                Text(kitPartsHints[partNumber])
                 Spacer()
             }
             VStack {
@@ -318,13 +307,18 @@ struct ContentView: View {
                 .padding(.bottom, 80)
             
             Button(action: {
-                kitsTrimms.append(trimms(id: <#T##Int#>, kitPart: <#T##String#>, startTrim: <#T##Float#>, endTrim: <#T##Float#>))
-                
-                
-                
+                player?.stop()
+                kitsTrimms.append(trimms(id: kitID, kitPart: kitPartsNames[partNumber], startTrim: previewStart, endTrim: previewEnd))
+                partNumber += 1
+                previewStart = 0.0
+                previewEnd = 0.0
+                startTrim = "0.0"
+                endTrim = "0.0"
+                print(kitsTrimms)
             }) {
                 Text("Save & Continue")
             }.buttonStyle(.glassProminent)
+                .padding(.top, 100)
         
         }.toolbar {
             ToolbarItem(placement: .principal) {
