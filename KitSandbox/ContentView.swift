@@ -62,11 +62,18 @@ struct ContentView: View {
     //MARK: Debug test
     var debugTestView: some View {
         ZStack {
-            ForEach(0...13, id: \.self) { index in
-                audioControls(url: songURL, start: kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.startTrim ?? -1, end: kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.endTrim ?? -1, playID: index, isTrimming: false)
-                    .padding(.top, 150)
+            VStack {
+                ForEach(0...13, id: \.self) { index in
+                    HStack {
+                        Text(kitPartsNames[index]).padding(.leading, 50)
+                        Spacer()
+                        audioControls(url: songURL, start: kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.startTrim ?? -1, end: kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.endTrim ?? -1, playID: index, isTrimming: false)
+                            .padding(.trailing, 160)
+                            .frame(height: 30)
+                        
+                    }
+                }
             }
-            
         }
     }
     //MARK: Main menu
@@ -310,6 +317,9 @@ struct ContentView: View {
                 .padding(.bottom, 80)
             
             Button(action: {
+                if partNumber == 13 {
+                    STATE = ""
+                }
                 player?.stop()
                 //let newTrim: [trimKey: trimms] = [trimKey(id: kitID, kitPart: kitPartsNames[partNumber]): trimms(startTrim: previewStart, endTrim: previewEnd)]
                 kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[partNumber])] = trimms(startTrim: previewStart, endTrim: previewEnd)
@@ -459,7 +469,6 @@ struct ContentView: View {
                                 player?.currentTime = TimeInterval(currentTime)
                             }
                         ).frame(width: 200)
-                            .overlay {Text("start == -1")}
                     } else {
                         Slider(
                             value: $currentTime,
@@ -487,7 +496,7 @@ struct ContentView: View {
                             }
                         }
                     } else {
-                        Text("00 : 00 ")
+                        Text("00:00")
                             .font(.system(size: 12, weight: .regular, design: .monospaced))
                     }
                 } else { Text("00:00").opacity(0.00001) }
