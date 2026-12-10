@@ -3,9 +3,12 @@ import Playgrounds
 import AVFoundation
 public import Combine
 
-struct trimms: Codable, Equatable {
+struct trimKey: Hashable {
     let id: Int
     let kitPart: String
+}
+
+struct trimms: Codable, Equatable {
     let startTrim: Float
     let endTrim: Float
 }
@@ -60,7 +63,7 @@ struct ContentView: View {
     var debugTestView: some View {
         ZStack {
             ForEach(0...13, id: \.self) { index in
-                audioControls(url: songURL, start: -1.0, end: -1.0, playID: 0, isTrimming: false)
+                audioControls(url: songURL, start: kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.startTrim ?? -1, end: kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.endTrim ?? -1, playID: index, isTrimming: false)
                     .padding(.top, 150)
             }
             
@@ -234,7 +237,7 @@ struct ContentView: View {
         }
     }
     //MARK: Trimming
-    @State private var kitsTrimms: [trimms] = [] ///This will play in the lobby when not playing any match.
+    @State private var kitsTrimms: [trimKey: trimms] = [:] ///This will play in the lobby when not playing any match.
     
     @State private var partNumber: Int = 0
     let kitPartsNames: [String] = ["Main Menu", "Match Start", "Choose Team", "RoundStart", "Round Won", "Round Lost", "Match End", "Action", "Bomb Planted", "Bomb 10 Seconds Countdown", "Round 10 Seconds Countdown", "Death Camera", "MVP Anthem Var 1", "MVP Anthem Var 2"]
@@ -308,12 +311,18 @@ struct ContentView: View {
             
             Button(action: {
                 player?.stop()
-                kitsTrimms.append(trimms(id: kitID, kitPart: kitPartsNames[partNumber], startTrim: previewStart, endTrim: previewEnd))
+                //let newTrim: [trimKey: trimms] = [trimKey(id: kitID, kitPart: kitPartsNames[partNumber]): trimms(startTrim: previewStart, endTrim: previewEnd)]
+                kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[partNumber])] = trimms(startTrim: previewStart, endTrim: previewEnd)
+                print("Start trim")
+                print(kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[partNumber])]?.startTrim ?? "Error")
+                print("End trim")
+                print(kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[partNumber])]?.endTrim ?? "Error")
                 partNumber += 1
                 previewStart = 0.0
                 previewEnd = 0.0
                 startTrim = "0.0"
                 endTrim = "0.0"
+                print("Entire list")
                 print(kitsTrimms)
             }) {
                 Text("Save & Continue")
