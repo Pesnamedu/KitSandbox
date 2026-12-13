@@ -3,12 +3,12 @@ import Playgrounds
 import AVFoundation
 public import Combine
 
-struct trimKey: Hashable {
+struct trimKey: Hashable, Codable {
     let id: Int
     let kitPart: String
 }
 
-struct trimms: Codable, Equatable {
+struct trimms: Codable {
     let startTrim: Float
     let endTrim: Float
 }
@@ -16,11 +16,11 @@ struct trimms: Codable, Equatable {
 struct ContentView: View {
     init() {
         print(Date())
-        
+        /*
         print("-reseting all kits")
         songsNames.removeAll()
         songsURLs.removeAll()
-        
+        */
     }
     
     @State private var minAppWidth: CGFloat = 640
@@ -30,10 +30,13 @@ struct ContentView: View {
     
     @State private var player: AVAudioPlayer?
     @State private var pickSong: Bool = false
+    @State private var pickThumbnail: Bool = false
     @AppStorage("songURLs") private var songsURLs: [URL] = []
     @AppStorage("songNames") private var songsNames: [String] = []
+    @AppStorage("imageNames") private var imagesNames: [String] = []
     @State private var songName: String = ""
     @State private var songURL: URL = URL(fileURLWithPath: "")
+    @State private var imageURL: URL = URL(fileURLWithPath: "")
     @State private var disabledMessage: String = ""
     //MARK: Body
     let timer = Timer.publish(every: 0.02, on: .main, in: .common).autoconnect()
@@ -64,16 +67,21 @@ struct ContentView: View {
         ZStack {
             VStack {
                 ForEach(0...13, id: \.self) { index in
-                    HStack {
+                    VStack {
                         Text(kitPartsNames[index]).padding(.leading, 50)
-                        Spacer()
+                        //Spacer()
                         audioControls(url: songURL, start: kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.startTrim ?? -1, end: kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.endTrim ?? -1, playID: index, isTrimming: false)
-                            .padding(.trailing, 160)
+                            //.padding(.trailing, 160)
                             .frame(height: 30)
                         
                     }
                 }
             }
+        }.toolbar() {
+            ToolbarItem(placement: .principal) {
+                Text(songsNames[kitID])
+                    .font(.system(size: 25, weight: .bold, design: .default))
+            }.sharedBackgroundVisibility(.hidden)
         }
     }
     //MARK: Main menu
@@ -107,6 +115,7 @@ struct ContentView: View {
                                         Button(action: {
                                             songName = songsNames[index]
                                             songURL = songsURLs[index]
+                                            kitID = index
                                             STATE = ""
                                         }) {
                                             ZStack {
@@ -236,6 +245,22 @@ struct ContentView: View {
             }
             
         }
+        .fileImporter(isPresented: $pickThumbnail, allowedContentTypes: [.image], allowsMultipleSelection: false) { result in
+            print("Result: \(result)")
+            switch result {
+            case .success(let urls):
+                guard let url = urls.first else {
+                    print("no file selected")
+                    return
+                }
+                print("URL: \(url)")
+                songURL = url
+            
+            case .failure(_):
+                print("error selecting file")
+            }
+            
+        }
         .toolbar {
             ToolbarItem(placement: .principal) {
                 Text("Pick a song to start")
@@ -244,7 +269,7 @@ struct ContentView: View {
         }
     }
     //MARK: Trimming
-    @State private var kitsTrimms: [trimKey: trimms] = [:] ///This will play in the lobby when not playing any match.
+    @AppStorage("kitsTrimms") private var kitsTrimms: [trimKey: trimms] = [:]
     
     @State private var partNumber: Int = 0
     let kitPartsNames: [String] = ["Main Menu", "Match Start", "Choose Team", "RoundStart", "Round Won", "Round Lost", "Match End", "Action", "Bomb Planted", "Bomb 10 Seconds Countdown", "Round 10 Seconds Countdown", "Death Camera", "MVP Anthem Var 1", "MVP Anthem Var 2"]
@@ -517,6 +542,22 @@ extension Array: @retroactive RawRepresentable where Element: Codable {
         guard let data = try? JSONEncoder().encode(self),
               let result = String(data: data, encoding: .utf8)
         else { return "[]" }
+        return result
+    }
+}
+extension Dictionary: @retroactive RawRepresentable where Key: Codable, Value: Codable {
+    public init?(rawValue: String) {
+        guard let data = rawValue.data(using: .utf8),
+              let result = try? JSONDecoder().decode([Key: Value].self, from: data)
+        else { return nil }
+
+        self = result
+    }
+
+    public var rawValue: String {
+        guard let data = try? JSONEncoder().encode(self),
+              let result = String(data: data, encoding: .utf8)
+        else { return "{}" }
         return result
     }
 }
