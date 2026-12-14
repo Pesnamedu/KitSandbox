@@ -1,6 +1,7 @@
 import SwiftUI
 import Playgrounds
 import AVFoundation
+import UniformTypeIdentifiers
 public import Combine
 
 struct trimKey: Hashable, Codable {
@@ -20,6 +21,8 @@ struct ContentView: View {
         print("-reseting all kits")
         songsNames.removeAll()
         songsURLs.removeAll()
+        imagesURLs.removeAll()
+        songsDurations.removeAll()
         */
     }
     
@@ -29,11 +32,11 @@ struct ContentView: View {
     @State private var STATE: String = "main"
     
     @State private var player: AVAudioPlayer?
-    @State private var pickSong: Bool = false
-    @State private var pickThumbnail: Bool = false
+    @State private var doFileImporter: Bool = false
+    @State private var importType: UTType = .plainText
     @AppStorage("songURLs") private var songsURLs: [URL] = []
     @AppStorage("songNames") private var songsNames: [String] = []
-    @AppStorage("imageNames") private var imagesNames: [String] = []
+    @AppStorage("imageURLs") private var imagesURLs: [URL] = []
     @State private var songName: String = ""
     @State private var songURL: URL = URL(fileURLWithPath: "")
     @State private var imageURL: URL = URL(fileURLWithPath: "")
@@ -79,8 +82,25 @@ struct ContentView: View {
             }
         }.toolbar() {
             ToolbarItem(placement: .principal) {
-                Text(songsNames[kitID])
-                    .font(.system(size: 25, weight: .bold, design: .default))
+                HStack {
+                    if imagesURLs[kitID] != URL(fileURLWithPath: "") {
+                        if let nsImage = loadImage(from: imagesURLs[kitID]) {
+                            Image(nsImage: nsImage)
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: 30, height: 30)
+                                .clipShape(RoundedRectangle(cornerRadius: 8))
+                        }
+                    } else {
+                        RoundedRectangle(cornerRadius: 8)
+                            .foregroundStyle(Color.blue)
+                            .frame(width: 30, height: 30)
+                        Image(systemName: "photo")
+                            .font(.system(size: 20))
+                    }
+                    Text(songsNames[kitID])
+                        .font(.system(size: 25, weight: .bold, design: .default))
+                }
             }.sharedBackgroundVisibility(.hidden)
         }
     }
@@ -119,12 +139,24 @@ struct ContentView: View {
                                             STATE = ""
                                         }) {
                                             ZStack {
-                                                RoundedRectangle(cornerRadius: 18)
-                                                    .foregroundStyle(Color.gray)
-                                                    .frame(width: 150, height: 150)
-                                                Image(systemName: "photo")
-                                                    .font(.system(size: 80))
-                                                    .allowsHitTesting(false)
+                                                if imagesURLs.count > index {
+                                                    if imagesURLs[index] == URL(fileURLWithPath: "") {
+                                                        RoundedRectangle(cornerRadius: 18)
+                                                            .foregroundStyle(Color.gray)
+                                                            .frame(width: 150, height: 150)
+                                                        Image(systemName: "photo")
+                                                            .font(.system(size: 80))
+                                                            .allowsHitTesting(false)
+                                                    } else {
+                                                        if let nsImage = loadImage(from: imagesURLs[index]) {
+                                                            Image(nsImage: nsImage)
+                                                                .resizable()
+                                                                .scaledToFit()
+                                                                .frame(width: 150, height: 150)
+                                                                .clipShape(RoundedRectangle(cornerRadius: 18))
+                                                        }
+                                                    }
+                                                }
                                             }
                                         }.buttonStyle(.plain)
                                         Text(songsNames[index])
@@ -165,14 +197,26 @@ struct ContentView: View {
     var startMenuView: some View {
         ZStack {
             Button(action: {
-                
+                importType = .image
+                doFileImporter = true
             }) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 18)
-                        .foregroundStyle(Color.blue)
-                        .frame(width: 150, height: 150)
-                    Image(systemName: "photo.badge.plus")
-                        .font(.system(size: 80))
+                    if imageURL != URL(fileURLWithPath: "") {
+                        if let nsImage = loadImage(from: imageURL) {
+                            Image(nsImage: nsImage)
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: 150, height: 150)
+                                .clipShape(RoundedRectangle(cornerRadius: 18))
+                            
+                        }
+                    } else {
+                        RoundedRectangle(cornerRadius: 18)
+                            .foregroundStyle(Color.blue)
+                            .frame(width: 150, height: 150)
+                        Image(systemName: "photo.badge.plus")
+                            .font(.system(size: 80))
+                    }
                     Text("Choose thumbnail")
                         .padding(.top, 180)
                 }
@@ -184,12 +228,14 @@ struct ContentView: View {
             if songURL == URL(fileURLWithPath: "") {
                 Button("Select song...") {
                     print(songURL)
-                    pickSong = true
+                    importType = .audio
+                    doFileImporter = true
                 }.padding(.top, 100)
             } else {
                 Button("Change song...") {
                     print(songURL)
-                    pickSong = true
+                    importType = .audio
+                    doFileImporter = true
                 }.padding(.top, 100)
             }
             
@@ -200,7 +246,7 @@ struct ContentView: View {
             VStack {
                 Spacer()
                 Text(disabledMessage)
-                if songName == "" || songURL == URL(fileURLWithPath: "") {
+                if songName == "" || songURL == URL(fileURLWithPath: "") && imageURL != URL(fileURLWithPath: "") {
                     Button("Continue") {
                         disabledMessage = "You need to select the name and file."
                     }.buttonStyle(.glass)
@@ -210,7 +256,8 @@ struct ContentView: View {
                         
                         songsNames.append(songName)
                         songsURLs.append(songURL)
-
+                        imagesURLs.append(imageURL)
+                        print("Song URL: \(songURL)")
                         Task {
                             do {
                                 player = try AVAudioPlayer(contentsOf: songURL)
@@ -228,38 +275,37 @@ struct ContentView: View {
                         .padding(.bottom, 20)
                 }
             }
-            
-        }.fileImporter(isPresented: $pickSong, allowedContentTypes: [.audio], allowsMultipleSelection: false) { result in
-            print("Result: \(result)")
-            switch result {
-            case .success(let urls):
-                guard let url = urls.first else {
-                    print("no file selected")
-                    return
+            //MARK: File Importer
+        }.fileImporter(isPresented: $doFileImporter, allowedContentTypes: [importType], allowsMultipleSelection: false) { result in
+            if importType == .audio {
+                print("Result: \(result)")
+                switch result {
+                case .success(let urls):
+                    guard let url = urls.first else {
+                        print("no file selected")
+                        return
+                    }
+                    print("URL: \(url)")
+                    songURL = url
+                    
+                case .failure(_):
+                    print("error selecting file")
                 }
-                print("URL: \(url)")
-                songURL = url
-            
-            case .failure(_):
-                print("error selecting file")
-            }
-            
-        }
-        .fileImporter(isPresented: $pickThumbnail, allowedContentTypes: [.image], allowsMultipleSelection: false) { result in
-            print("Result: \(result)")
-            switch result {
-            case .success(let urls):
-                guard let url = urls.first else {
-                    print("no file selected")
-                    return
+            } else if importType == .image {
+                print("Result: \(result)")
+                switch result {
+                case .success(let urls):
+                    guard let url = urls.first else {
+                        print("no file selected")
+                        return
+                    }
+                    print("URL: \(url)")
+                    imageURL = url
+                
+                case .failure(_):
+                    print("error selecting file")
                 }
-                print("URL: \(url)")
-                songURL = url
-            
-            case .failure(_):
-                print("error selecting file")
             }
-            
         }
         .toolbar {
             ToolbarItem(placement: .principal) {
@@ -268,6 +314,16 @@ struct ContentView: View {
             }.sharedBackgroundVisibility(.hidden)
         }
     }
+    func loadImage(from url: URL?) -> NSImage? {
+        guard let url else {return nil}
+        let start = url.startAccessingSecurityScopedResource()
+        defer {
+            if start {url.stopAccessingSecurityScopedResource()}
+        }
+        guard let data = try? Data(contentsOf: url) else {return nil}
+        return NSImage(data: data)
+    }
+    
     //MARK: Trimming
     @AppStorage("kitsTrimms") private var kitsTrimms: [trimKey: trimms] = [:]
     
