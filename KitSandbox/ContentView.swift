@@ -1,4 +1,5 @@
 import SwiftUI
+import Sliders
 import Playgrounds
 import AVFoundation
 import UniformTypeIdentifiers
@@ -17,13 +18,13 @@ struct trimms: Codable {
 struct ContentView: View {
     init() {
         print(Date())
-        /*
+        
         print("-reseting all kits")
         songsNames.removeAll()
         songsURLs.removeAll()
         imagesURLs.removeAll()
         songsDurations.removeAll()
-        */
+        kitsTrimms.removeAll()
     }
     
     @State private var minAppWidth: CGFloat = 640
@@ -105,6 +106,7 @@ struct ContentView: View {
         }
     }
     //MARK: Main menu
+    @State private var range = 0.0...25.0
     @State private var kitID: Int = 0
     var mainMenuView: some View {
         ZStack {
@@ -140,7 +142,7 @@ struct ContentView: View {
                                         }) {
                                             ZStack {
                                                 if imagesURLs.count > index {
-                                                    if imagesURLs[index] == URL(fileURLWithPath: "") {
+                                                    if imagesURLs[index] == URL(fileURLWithPath: "") { //|| imagesURLs[index] == URL(fileURLWithPath: "file:///Users/lukas/Library/Containers/devplaceholder.H30MJIKK.KitSandbox/Data/")
                                                         RoundedRectangle(cornerRadius: 18)
                                                             .foregroundStyle(Color.gray)
                                                             .frame(width: 150, height: 150)
@@ -154,8 +156,20 @@ struct ContentView: View {
                                                                 .scaledToFit()
                                                                 .frame(width: 150, height: 150)
                                                                 .clipShape(RoundedRectangle(cornerRadius: 18))
+                                                        } else {
+                                                            Text("NO IMAGE")
                                                         }
                                                     }
+                                                    //Text("\(imagesURLs[index])")
+                                                    Text("YES \(imagesURLs.count) > \(index)")
+                                                } else {
+                                                    Text("NOT \(imagesURLs.count) > \(index)")
+                                                    RoundedRectangle(cornerRadius: 18)
+                                                        .foregroundStyle(Color.gray)
+                                                        .frame(width: 150, height: 150)
+                                                    Image(systemName: "photo")
+                                                        .font(.system(size: 80))
+                                                        .allowsHitTesting(false)
                                                 }
                                             }
                                         }.buttonStyle(.plain)
@@ -186,12 +200,190 @@ struct ContentView: View {
                     Spacer()
                 }
             }
+            
+            
+            
         }.toolbar {
             ToolbarItem(placement: .principal) {
                 Text("Main menu")
                     .font(.system(size: 25, weight: .bold, design: .default))
             }.sharedBackgroundVisibility(.hidden)
         }
+    }
+    //MARK: TrimSlider
+    func trimSlider() -> some View {
+        ZStack {
+            HStack(spacing: 0) {
+                ForEach(0..<waveform.count, id: \.self) { index in
+                    let maxHeight: CGFloat = 40
+                    RoundedRectangle(cornerRadius: 8)
+                        .frame(width: 3, height: maxHeight*waveform[index])
+                }
+            }
+            RangeSlider(range: $range)
+                .frame(width: 780, height: 50)
+                .rangeSliderStyle(
+                        HorizontalRangeSliderStyle(
+                            track:
+                                HorizontalRangeTrack(
+                                    view: Rectangle(),
+                                    mask: Rectangle().foregroundColor(.white.opacity(0.1))
+                                )
+                                .background(RoundedRectangle(cornerRadius: 9).foregroundColor(Color.black.opacity(0.2)))
+                                .frame(height: 40),
+                            lowerThumb: UnevenRoundedRectangle(topLeadingRadius: 9, bottomLeadingRadius: 9, bottomTrailingRadius: 0, topTrailingRadius: 0).foregroundColor(.white),
+                            upperThumb: UnevenRoundedRectangle(topLeadingRadius: 0, bottomLeadingRadius: 0, bottomTrailingRadius: 9, topTrailingRadius: 9).foregroundColor(.white),
+                            lowerThumbSize: CGSize(width: 15, height: 40),
+                            upperThumbSize: CGSize(width: 15, height: 40),
+                            options: .forceAdjacentValue
+                        )
+                    )
+                .onChange(of: range) {
+                    startTrim = String(range.lowerBound*Double(songsDurations[songsDurations.count - 1]))
+                    endTrim = String(range.upperBound*Double(songsDurations[songsDurations.count - 1]))
+                    
+                    if Float(startTrim) ?? 0.0 == 0.0 {
+                        previewStart = -1
+                    } else {
+                        previewStart = Float(range.lowerBound*Double(songsDurations[songsDurations.count - 1]))
+                    }
+                    if Float(endTrim) ?? 0.0 == 0.0 {
+                        previewEnd = -1
+                    } else {
+                        previewEnd = Float(range.upperBound*Double(songsDurations[songsDurations.count - 1]))
+                    }
+                    
+                }
+                .onAppear() {
+                    print("Range: 0.0 ... \(range.upperBound)")
+                    range = 0.0...Double(songsDurations[songsDurations.count - 1])
+                }
+            ValueSlider(value: $currentTime, in: 0.0...songsDurations[songsDurations.count - 1])
+                .frame(width: 760, height: 40)
+                .valueSliderStyle(
+                    HorizontalValueSliderStyle(
+                        track:
+                            HorizontalTrack(
+                                view: Rectangle()
+                                    .foregroundColor(.clear),
+                                mask: Rectangle()
+                                    
+                            )
+                            .frame(height: 8)
+                            .background(
+                                Rectangle()
+                                    .foregroundColor(.clear)
+                            ),
+
+                        thumb: Capsule()
+                            .foregroundColor(isPlaying ?? false ? .white : .white.opacity(0.2)),
+
+                        thumbSize: CGSize(width: 3, height: 40),
+
+                    )
+                )
+            Group {
+                if isPlaying == false {
+                    Button(action: {
+                        player?.play()
+                        if Float(player?.currentTime ?? 0.0) < previewStart {
+                            player?.currentTime = TimeInterval(previewStart)
+                        }
+                        
+                        
+                        //player?.currentTime = TimeInterval(0.0)
+                        
+                        isPlaying = player?.isPlaying
+                        print("previewEnd - 0.1 = \(previewEnd - 0.1) and is less?: \(currentTime >= previewEnd - 0.1) than \(currentTime)")
+                        print("previewStart = \(previewStart) and passed?: \(previewStart != -1)")
+                        if previewStart != -1 {
+                            if currentTime >= previewEnd - 0.1 {
+                                player?.currentTime = TimeInterval(previewStart)
+                            }
+                        } else {
+                            player?.currentTime = 0.0
+                        }
+                        
+                        
+                        endAudioAt = previewEnd
+                    }) {
+                        RoundedRectangle(cornerRadius: 9)
+                            .frame(width: 40, height: 40)
+                            .foregroundStyle(.ultraThickMaterial)
+                            .overlay() {
+                                Image(systemName: "play.fill")
+                                    .font(.system(size: 20))
+                            }
+                    }.buttonStyle(.plain)
+                } else if isPlaying == true {
+                    Button(action: {
+                        player?.pause()
+                        isPlaying = player?.isPlaying
+                        print("paused")
+                        print(player?.isPlaying ?? "idk")
+                    }) {
+                        UnevenRoundedRectangle(topLeadingRadius: 0, bottomLeadingRadius: 0, bottomTrailingRadius: 9, topTrailingRadius: 9)
+                            .frame(width: 40, height: 40)
+                            .foregroundStyle(.ultraThickMaterial)
+                            .overlay() {
+                                Image(systemName: "pause.fill")
+                                    .font(.system(size: 20))
+                            }
+                    }.buttonStyle(.plain)
+                    Button(action: {
+                        player?.currentTime = TimeInterval(previewStart)
+                    }) {
+                        UnevenRoundedRectangle(topLeadingRadius: 9, bottomLeadingRadius: 9, bottomTrailingRadius: 0, topTrailingRadius: 0)
+                            .frame(width: 40, height: 40)
+                            .foregroundStyle(.ultraThickMaterial)
+                            .overlay() {
+                                Image(systemName: "memories")
+                                    .font(.system(size: 20))
+                            }
+                    }.buttonStyle(.plain)
+                        .padding(.trailing, 80)
+                } else {
+                    Button(action: {
+                        do {
+                            player = try AVAudioPlayer(contentsOf: songURL)
+                            player?.play()
+                            
+                            isPlaying = player?.isPlaying
+                            
+                            currentTime = Float(player?.currentTime ?? 0.67)
+                            if previewStart == -1 {
+                                player?.currentTime = TimeInterval(0.0)
+                                currentTime = Float(player?.currentTime ?? 0.67)
+                            } else {
+                                player?.currentTime = TimeInterval(previewStart)
+                                print("player?.currentTime set to \(previewStart) and is now \(player?.currentTime, default: "default")")
+                            }
+                            if previewEnd == -1 {
+                                duration = Float(player?.duration ?? 0.67)
+                            } else {
+                                duration = previewEnd - previewStart
+                                endAudioAt = previewEnd
+                            }
+                            
+                        }
+                        catch {
+                            print("something went wrong")
+                        }
+                    }) {
+                        RoundedRectangle(cornerRadius: 9)
+                            .frame(width: 40, height: 40)
+                            .foregroundStyle(.ultraThickMaterial)
+                            .overlay() {
+                                Image(systemName: "play.fill")
+                                    .font(.system(size: 20))
+                            }
+                    }.buttonStyle(.plain)
+                        
+                }
+            }.padding(.trailing, 820)
+            Text("\(range.lowerBound*Double(songsDurations[songsDurations.count - 1]))...\(range.upperBound*Double(songsDurations[songsDurations.count - 1]))")
+                .padding(.top, 100)
+        }.padding(.top, 200)
     }
     //MARK: Start menu
     var startMenuView: some View {
@@ -261,6 +453,8 @@ struct ContentView: View {
                         Task {
                             do {
                                 player = try AVAudioPlayer(contentsOf: songURL)
+                                print("Setting range to 0.0 ... \(Double(player?.duration ?? 0.67))")
+                                range = 0.0...Double(player?.duration ?? 0.67)
                                 songsDurations.append(Float(player?.duration ?? 0.67))
                                 print(player?.duration ?? "Err loading duration")
                             } catch {
@@ -269,6 +463,12 @@ struct ContentView: View {
                             print("Songs Durations \(songsDurations)")
                             partNumber = 0
                             STATE = "trim"
+                        }
+                        do {
+                            waveform = try makeWaveform(from: songURL)
+                            print(waveform)
+                        } catch {
+                            print("error making waveform")
                         }
                         
                     }.buttonStyle(.glassProminent)
@@ -324,6 +524,61 @@ struct ContentView: View {
         return NSImage(data: data)
     }
     
+    @State private var waveform: [CGFloat] = []
+    func makeWaveform(from url: URL, barCount: Int = 250) throws -> [CGFloat] {
+        let audioFile = try AVAudioFile(forReading: url)
+        let frameCount = Int(audioFile.length)
+
+        guard frameCount > 0 else { return [] }
+
+        let format = audioFile.processingFormat
+        let chunkSize: AVAudioFrameCount = 8192
+
+        guard let buffer = AVAudioPCMBuffer(
+            pcmFormat: format,
+            frameCapacity: chunkSize
+        ), let channelData = buffer.floatChannelData else {
+            return []
+        }
+
+        let channelCount = Int(format.channelCount)
+        var peaks = [Float](repeating: 0, count: barCount)
+        var framesProcessed = 0
+
+        while framesProcessed < frameCount {
+            let framesToRead = AVAudioFrameCount(
+                min(8192, frameCount - framesProcessed)
+            )
+
+            try audioFile.read(into: buffer, frameCount: framesToRead)
+
+            let framesRead = Int(buffer.frameLength)
+            if framesRead == 0 { break }
+
+            for frame in 0..<framesRead {
+                let absoluteFrame = framesProcessed + frame
+                let barIndex = min(
+                    barCount - 1,
+                    absoluteFrame * barCount / frameCount
+                )
+
+                for channel in 0..<channelCount {
+                    let sample = abs(channelData[channel][frame])
+                    peaks[barIndex] = max(peaks[barIndex], sample)
+                }
+            }
+
+            framesProcessed += framesRead
+        }
+
+        let highestPeak = peaks.max() ?? 0
+
+        guard highestPeak > 0 else {
+            return peaks.map { _ in 0 }
+        }
+
+        return peaks.map { CGFloat($0 / highestPeak) }
+    }
     //MARK: Trimming
     @AppStorage("kitsTrimms") private var kitsTrimms: [trimKey: trimms] = [:]
     
@@ -339,6 +594,8 @@ struct ContentView: View {
     
     @State private var previewStart: Float = 0.0
     @State private var previewEnd: Float = 0.0
+    
+    @State private var isEditingSlider: Bool = false
     var trimSongView: some View {
         ZStack {
             VStack {
@@ -353,32 +610,44 @@ struct ContentView: View {
                 Text("Duration: \(songsDurations[songsDurations.count - 1])")
             }
             
+            /*
             HStack {
                 TextField("Start", text: $startTrim)
                     .frame(width: 45)
                     .onChange(of: startTrim) { _, newValue in
-                        startTrim = newValue.filter { $0.isNumber || $0 == "."}
+                        if !isEditingSlider {
+                            startTrim = newValue.filter { $0.isNumber || $0 == "."}
+                            if Double(startTrim)! <= range.upperBound {
+                                range = Double(startTrim)!...range.upperBound
+                            }
+                        }
                     }
                 TextField("End", text: $endTrim)
                     .frame(width: 45)
                     .padding(.leading, 210)
                     .onChange(of: endTrim) { _, newValue in
-                        endTrim = newValue.filter { $0.isNumber || $0 == "."}
+                        if !isEditingSlider {
+                            endTrim = newValue.filter { $0.isNumber || $0 == "."}
+                            if Double(endTrim)! >= range.lowerBound {
+                                range = range.lowerBound...Double(endTrim)!
+                            }
+                        }
                     }
             }.padding(.bottom, 80)
                 .padding(.leading, 52)
-            
-            if Float(startTrim) ?? 0.0 < Float(endTrim) ?? 0.0 && Float(endTrim) ?? 0.0 < songsDurations[songsDurations.count - 1]{
+            */
+            /*
+            if Float(startTrim) ?? 0.0 < Float(endTrim) ?? 0.0 && Float(endTrim) ?? 0.0 <= songsDurations[songsDurations.count - 1]{
                 Button(action: {
                     if Float(startTrim) ?? 0.0 == 0.0 {
                         previewStart = -1
                     } else {
-                        previewStart = Float(startTrim)!
+                        previewStart = Float(range.lowerBound*Double(songsDurations[songsDurations.count - 1]))
                     }
                     if Float(endTrim) ?? 0.0 == 0.0 {
                         previewEnd = -1
                     } else {
-                        previewEnd = Float(endTrim)!
+                        previewEnd = Float(range.upperBound*Double(songsDurations[songsDurations.count - 1]))
                     }
                     
                 }) {
@@ -393,11 +662,15 @@ struct ContentView: View {
                 }.buttonStyle(.glass)
                     .padding(.top, 10)
             }
+             */
             
-            audioControls(url: songURL, start: previewStart, end: previewEnd, playID: 100, isTrimming: true)
-                .padding(.bottom, 80)
+            //audioControls(url: songURL, start: previewStart, end: previewEnd, playID: 100, isTrimming: true)
+            //    .padding(.bottom, 80)
+            
+            trimSlider()
             
             Button(action: {
+                //print(waveform)
                 if partNumber == 13 {
                     STATE = ""
                 }
@@ -465,7 +738,7 @@ struct ContentView: View {
                         
                         if playingPlayID != playID {
                             player?.currentTime = TimeInterval(0.0)
-                            if start != -1 {
+                            if start != -1 && !isTrimming {
                                 player?.currentTime = TimeInterval(start)
                             }
                         }
