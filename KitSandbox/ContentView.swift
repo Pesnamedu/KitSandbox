@@ -227,7 +227,8 @@ struct ContentView: View {
                             track:
                                 HorizontalRangeTrack(
                                     view: Rectangle(),
-                                    mask: Rectangle().foregroundColor(.white.opacity(0.1))
+                                    mask:
+                                            Rectangle().foregroundColor(.white.opacity(0.1))
                                 )
                                 .background(RoundedRectangle(cornerRadius: 9).foregroundColor(Color.black.opacity(0.2)))
                                 .frame(height: 40),
@@ -381,8 +382,24 @@ struct ContentView: View {
                         
                 }
             }.padding(.trailing, 820)
-            Text("\(range.lowerBound*Double(songsDurations[songsDurations.count - 1]))...\(range.upperBound*Double(songsDurations[songsDurations.count - 1]))")
-                .padding(.top, 100)
+            Text(String(format: "%.2f", range.lowerBound*Double(songsDurations[songsDurations.count - 1])))
+                .padding(.top, 70)
+                .offset(x: 750 * CGFloat(range.lowerBound) - 380)
+                .font(.system(size: 15, weight: .regular, design: .monospaced))
+            if range.upperBound - range.lowerBound <= 0.085 {
+                Text(String(format: "%.2f", range.upperBound*Double(songsDurations[songsDurations.count - 1])))
+                    .padding(.bottom, 70)
+                    .offset(x: 750 * CGFloat(range.upperBound) - 370)
+                    .font(.system(size: 15, weight: .regular, design: .monospaced))
+            } else {
+                Text(String(format: "%.2f", range.upperBound*Double(songsDurations[songsDurations.count - 1])))
+                    .padding(.top, 70)
+                    .offset(x: 750 * CGFloat(range.upperBound) - 370)
+                    .font(.system(size: 15, weight: .regular, design: .monospaced))
+            }
+            Text(String(format: "%.2f", (range.upperBound - range.lowerBound)*Double(songsDurations[songsDurations.count - 1])))
+                .padding(.leading, 860)
+                .font(.system(size: 15, weight: .regular, design: .monospaced))
         }.padding(.top, 200)
     }
     //MARK: Start menu
@@ -605,11 +622,12 @@ struct ContentView: View {
                 Text(kitPartsHints[partNumber])
                 Spacer()
             }
+            /*
             VStack {
                 Spacer()
                 Text("Duration: \(songsDurations[songsDurations.count - 1])")
             }
-            
+            */
             /*
             HStack {
                 TextField("Start", text: $startTrim)
@@ -668,6 +686,7 @@ struct ContentView: View {
             //    .padding(.bottom, 80)
             
             trimSlider()
+                .padding(.bottom, 200)
             
             Button(action: {
                 //print(waveform)
@@ -691,7 +710,7 @@ struct ContentView: View {
             }) {
                 Text("Save & Continue")
             }.buttonStyle(.glassProminent)
-                .padding(.top, 100)
+                .padding(.top, 300)
         
         }.toolbar {
             ToolbarItem(placement: .principal) {
