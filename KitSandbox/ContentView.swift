@@ -18,13 +18,14 @@ struct trimms: Codable {
 struct ContentView: View {
     init() {
         print(Date())
-        
+        /*
         print("-reseting all kits")
         songsNames.removeAll()
         songsURLs.removeAll()
         imagesURLs.removeAll()
         songsDurations.removeAll()
         kitsTrimms.removeAll()
+         */
     }
     
     @State private var minAppWidth: CGFloat = 640
@@ -157,11 +158,15 @@ struct ContentView: View {
                                                                 .frame(width: 150, height: 150)
                                                                 .clipShape(RoundedRectangle(cornerRadius: 18))
                                                         } else {
-                                                            Text("NO IMAGE")
+                                                            RoundedRectangle(cornerRadius: 18)
+                                                                .foregroundStyle(Color.gray)
+                                                                .frame(width: 150, height: 150)
+                                                            Image(systemName: "photo")
+                                                                .font(.system(size: 80))
+                                                                .allowsHitTesting(false)
                                                         }
                                                     }
                                                     //Text("\(imagesURLs[index])")
-                                                    Text("YES \(imagesURLs.count) > \(index)")
                                                 } else {
                                                     Text("NOT \(imagesURLs.count) > \(index)")
                                                     RoundedRectangle(cornerRadius: 18)
