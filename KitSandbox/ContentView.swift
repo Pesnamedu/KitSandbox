@@ -70,18 +70,27 @@ struct ContentView: View {
     //MARK: Debug test
     var debugTestView: some View {
         ZStack {
-            VStack {
-                ForEach(0...13, id: \.self) { index in
-                    VStack {
-                        Text(kitPartsNames[index]).padding(.leading, 50)
-                        //Spacer()
-                        audioControls(url: songURL, start: kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.startTrim ?? -1, end: kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.endTrim ?? -1, playID: index, isTrimming: false)
+            ScrollView {
+                VStack {
+                    Rectangle()
+                        .frame(width: 500, height: 20)
+                        .foregroundStyle(Color.black.opacity(0.00001))
+                    ForEach(0...13, id: \.self) { index in
+                        VStack {
+                            Text(kitPartsNames[index]).padding(.leading, 50)
+                            //Spacer()
+                            audioControls(url: songURL, start: kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.startTrim ?? -1, end: kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.endTrim ?? -1, playID: index, isTrimming: false)
                             //.padding(.trailing, 160)
-                            .frame(height: 30)
-                        
+                                .frame(height: 30)
+                            
+                        }
                     }
+                    Rectangle()
+                        .frame(width: 300, height: 20)
+                        .foregroundStyle(Color.black.opacity(0.00001))
                 }
             }
+            
         }.toolbar() {
             ToolbarItem(placement: .principal) {
                 HStack {
@@ -104,11 +113,20 @@ struct ContentView: View {
                         .font(.system(size: 25, weight: .bold, design: .default))
                 }
             }.sharedBackgroundVisibility(.hidden)
+            ToolbarItem(placement: .navigation) {
+                Button(action: {
+                    STATE = "main"
+                }) {
+                    Image(systemName: "house.fill")
+                }
+            }
         }
     }
     //MARK: Main menu
     @State private var range = 0.0...25.0
     @State private var kitID: Int = 0
+    @State private var isDeletingKits: Bool = false
+    @State private var isEditingKits: Bool = false
     var mainMenuView: some View {
         ZStack {
             if songsNames.isEmpty {
@@ -136,10 +154,16 @@ struct ContentView: View {
                                 if index < songsNames.count {
                                     ZStack {
                                         Button(action: {
-                                            songName = songsNames[index]
-                                            songURL = songsURLs[index]
-                                            kitID = index
-                                            STATE = ""
+                                            if !isEditingKits && !isDeletingKits {
+                                                songName = songsNames[index]
+                                                songURL = songsURLs[index]
+                                                kitID = index
+                                                STATE = ""
+                                            } else if isEditingKits {
+                                                
+                                            } else if isDeletingKits {
+                                                
+                                            }
                                         }) {
                                             ZStack {
                                                 if imagesURLs.count > index {
@@ -206,7 +230,66 @@ struct ContentView: View {
                 }
             }
             
-            
+            VStack {
+                Spacer()
+                HStack {
+                    Spacer()
+                    HStack(spacing: 0) {
+                        Button(action: {
+                            if !isDeletingKits {
+                                isEditingKits.toggle()
+                            }
+                        }) {
+                            if !isEditingKits {
+                                Circle()
+                                    .frame(width: 50, height: 45)
+                                    .foregroundStyle(Color.gray.opacity(0.00001))
+                                    .overlay() {
+                                        Image(systemName: "pencil")
+                                            .font(.system(size: 20))
+                                            .foregroundStyle(isDeletingKits ? Color.gray.opacity(0.6) : Color.white)
+                                    }
+                            } else {
+                                Circle()
+                                    .frame(width: 50, height: 45)
+                                    .foregroundStyle(Color.gray.opacity(0.00001))
+                                    .overlay() {
+                                        Image(systemName: "pencil.slash")
+                                            .font(.system(size: 20))
+                                            .foregroundStyle(Color.red)
+                                    }
+                            }
+                        }.clipShape(Circle())
+                        Button(action: {
+                            if !isEditingKits {
+                                isDeletingKits.toggle()
+                            }
+                        }) {
+                            if !isDeletingKits {
+                                Circle()
+                                    .frame(width: 50, height: 45)
+                                    .foregroundStyle(Color.gray.opacity(0.00001))
+                                    .overlay() {
+                                        Image(systemName: "trash")
+                                            .font(.system(size: 20))
+                                            .foregroundStyle(isEditingKits ? Color.gray.opacity(0.6) : Color.white)
+                                    }
+                            } else {
+                                Circle()
+                                    .frame(width: 50, height: 45)
+                                    .foregroundStyle(Color.gray.opacity(0.00001))
+                                    .overlay() {
+                                        Image(systemName: "trash.slash")
+                                            .font(.system(size: 20))
+                                            .foregroundStyle(Color.red)
+                                    }
+                            }
+                        }.clipShape(Circle())
+                    }.buttonStyle(.plain)
+                        .glassEffect(.regular, in: Capsule())
+                        .padding(.trailing, 20)
+                }.padding(.bottom, 20)
+            }
             
         }.toolbar {
             ToolbarItem(placement: .principal) {
