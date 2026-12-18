@@ -10,7 +10,7 @@ struct trimKey: Hashable, Codable {
     let kitPart: String
 }
 
-struct trimms: Codable {
+struct trimValues: Codable {
     let startTrim: Float
     let endTrim: Float
 }
@@ -20,15 +20,15 @@ struct ContentView: View {
         print(Date())
         /*
         print("-reseting all kits")
-        songsNames.removeAll()
-        songsURLs.removeAll()
-        imagesURLs.removeAll()
+        kitNames.removeAll()
+        kitSongURLs.removeAll()
+        kitImageURLs.removeAll()
         songsDurations.removeAll()
         kitsTrimms.removeAll()
          */
         print("Image URLs:")
-        print(imagesURLs)
-        print("Kit trimms:")
+        print(kitImageURLs)
+        print("Kit trimValues:")
         print(kitsTrimms)
     }
     
@@ -40,9 +40,9 @@ struct ContentView: View {
     @State private var player: AVAudioPlayer?
     @State private var doFileImporter: Bool = false
     @State private var importType: UTType = .plainText
-    @AppStorage("songURLs") private var songsURLs: [URL] = []
-    @AppStorage("songNames") private var songsNames: [String] = []
-    @AppStorage("imageURLs") private var imagesURLs: [URL] = []
+    @AppStorage("songURLs") private var kitSongURLs: [URL] = []
+    @AppStorage("songNames") private var kitNames: [String] = []
+    @AppStorage("imageURLs") private var kitImageURLs: [URL] = []
     @State private var songName: String = ""
     @State private var songURL: URL = URL(fileURLWithPath: "")
     @State private var imageURL: URL = URL(fileURLWithPath: "")
@@ -84,7 +84,7 @@ struct ContentView: View {
                         VStack {
                             Text(kitPartsNames[index]).padding(.leading, 50)
                             //Spacer()
-                            audioControls(url: songsURLs[kitID], start: kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.startTrim ?? -1, end: kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.endTrim ?? -1, playID: index, isTrimming: false)
+                            audioControls(url: kitSongURLs[kitID], start: kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.startTrim ?? -1, end: kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.endTrim ?? -1, playID: index, isTrimming: false)
                             //.padding(.trailing, 160)
                                 .frame(height: 30)
                             
@@ -99,8 +99,8 @@ struct ContentView: View {
         }.toolbar() {
             ToolbarItem(placement: .principal) {
                 HStack {
-                    if imagesURLs[kitID] != URL(fileURLWithPath: "") {
-                        if let nsImage = loadImage(from: imagesURLs[kitID]) {
+                    if kitImageURLs[kitID] != URL(fileURLWithPath: "") {
+                        if let nsImage = loadImage(from: kitImageURLs[kitID]) {
                             Image(nsImage: nsImage)
                                 .resizable()
                                 .scaledToFit()
@@ -114,7 +114,7 @@ struct ContentView: View {
                         Image(systemName: "photo")
                             .font(.system(size: 20))
                     }
-                    Text(songsNames[kitID])
+                    Text(kitNames[kitID])
                         .font(.system(size: 25, weight: .bold, design: .default))
                 }
             }.sharedBackgroundVisibility(.hidden)
@@ -136,7 +136,7 @@ struct ContentView: View {
     @State private var isEditingKits: Bool = false
     var mainMenuView: some View {
         ZStack {
-            if songsNames.isEmpty {
+            if kitNames.isEmpty {
                 Group {
                     Button(action: {
                         STATE = "start"
@@ -157,13 +157,13 @@ struct ContentView: View {
                 VStack {
                     ScrollView {
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 190, maximum: 250))]) {
-                            ForEach(0..<songsNames.count + 1, id: \.self) { index in
-                                if index < songsNames.count {
+                            ForEach(0..<kitNames.count + 1, id: \.self) { index in
+                                if index < kitNames.count {
                                     ZStack {
                                         Button(action: {
                                             kitID = index
-                                            songName = songsNames[index]
-                                            songURL = songsURLs[index]
+                                            songName = kitNames[index]
+                                            songURL = kitSongURLs[index]
                                             do {
                                                 player = try AVAudioPlayer(contentsOf: songURL)
                                             } catch { print("Error loading the song") }
@@ -178,8 +178,8 @@ struct ContentView: View {
                                             
                                         }) {
                                             ZStack {
-                                                if imagesURLs.count > index {
-                                                    if imagesURLs[index] == URL(fileURLWithPath: "") { //|| imagesURLs[index] == URL(fileURLWithPath: "file:///Users/lukas/Library/Containers/devplaceholder.H30MJIKK.KitSandbox/Data/")
+                                                if kitImageURLs.count > index {
+                                                    if kitImageURLs[index] == URL(fileURLWithPath: "") {
                                                         RoundedRectangle(cornerRadius: 18)
                                                             .foregroundStyle(Color.gray)
                                                             .frame(width: 150, height: 150)
@@ -187,7 +187,7 @@ struct ContentView: View {
                                                             .font(.system(size: 80))
                                                             .allowsHitTesting(false)
                                                     } else {
-                                                        if let nsImage = loadImage(from: imagesURLs[index]) {
+                                                        if let nsImage = loadImage(from: kitImageURLs[index]) {
                                                             Image(nsImage: nsImage)
                                                                 .resizable()
                                                                 .scaledToFit()
@@ -202,9 +202,8 @@ struct ContentView: View {
                                                                 .allowsHitTesting(false)
                                                         }
                                                     }
-                                                    //Text("\(imagesURLs[index])")
                                                 } else {
-                                                    Text("NOT \(imagesURLs.count) > \(index)")
+                                                    Text("NOT \(kitImageURLs.count) > \(index)")
                                                     RoundedRectangle(cornerRadius: 18)
                                                         .foregroundStyle(Color.gray)
                                                         .frame(width: 150, height: 150)
@@ -229,14 +228,14 @@ struct ContentView: View {
                                                 }
                                             }
                                         }.buttonStyle(.plain)
-                                        Text(songsNames[index])
+                                        Text(kitNames[index])
                                             .padding(.top, 180)
                                     }.frame(width: 150, height: 180)
                                 } else {
                                     ZStack {
                                         Button(action: {
                                             STATE = "start"
-                                            kitID = songsNames.count
+                                            kitID = kitNames.count
                                         }) {
                                             ZStack {
                                                 RoundedRectangle(cornerRadius: 18)
@@ -578,9 +577,9 @@ struct ContentView: View {
                 } else {
                     Button("Continue") {
                         
-                        songsNames.append(songName)
-                        songsURLs.append(songURL)
-                        imagesURLs.append(imageURL)
+                        kitNames.append(songName)
+                        kitSongURLs.append(songURL)
+                        kitImageURLs.append(imageURL)
                         print("Song URL: \(songURL)")
                         Task {
                             do {
@@ -712,7 +711,7 @@ struct ContentView: View {
         return peaks.map { CGFloat($0 / highestPeak) }
     }
     //MARK: Trimming
-    @AppStorage("kitsTrimms") private var kitsTrimms: [trimKey: trimms] = [:]
+    @AppStorage("kitsTrimms") private var kitsTrimms: [trimKey: trimValues] = [:]
     
     @State private var partNumber: Int = 0
     let kitPartsNames: [String] = ["Main Menu", "Match Start", "Choose Team", "RoundStart", "Round Won", "Round Lost", "Match End", "Action", "Bomb Planted", "Bomb 10 Seconds Countdown", "Round 10 Seconds Countdown", "Death Camera", "MVP Anthem Var 1", "MVP Anthem Var 2"]
@@ -737,68 +736,6 @@ struct ContentView: View {
                 Text(kitPartsHints[partNumber])
                 Spacer()
             }
-            /*
-            VStack {
-                Spacer()
-                Text("Duration: \(songsDurations[songsDurations.count - 1])")
-            }
-            */
-            /*
-            HStack {
-                TextField("Start", text: $startTrim)
-                    .frame(width: 45)
-                    .onChange(of: startTrim) { _, newValue in
-                        if !isEditingSlider {
-                            startTrim = newValue.filter { $0.isNumber || $0 == "."}
-                            if Double(startTrim)! <= range.upperBound {
-                                range = Double(startTrim)!...range.upperBound
-                            }
-                        }
-                    }
-                TextField("End", text: $endTrim)
-                    .frame(width: 45)
-                    .padding(.leading, 210)
-                    .onChange(of: endTrim) { _, newValue in
-                        if !isEditingSlider {
-                            endTrim = newValue.filter { $0.isNumber || $0 == "."}
-                            if Double(endTrim)! >= range.lowerBound {
-                                range = range.lowerBound...Double(endTrim)!
-                            }
-                        }
-                    }
-            }.padding(.bottom, 80)
-                .padding(.leading, 52)
-            */
-            /*
-            if Float(startTrim) ?? 0.0 < Float(endTrim) ?? 0.0 && Float(endTrim) ?? 0.0 <= songsDurations[songsDurations.count - 1]{
-                Button(action: {
-                    if Float(startTrim) ?? 0.0 == 0.0 {
-                        previewStart = -1
-                    } else {
-                        previewStart = Float(range.lowerBound*Double(songsDurations[songsDurations.count - 1]))
-                    }
-                    if Float(endTrim) ?? 0.0 == 0.0 {
-                        previewEnd = -1
-                    } else {
-                        previewEnd = Float(range.upperBound*Double(songsDurations[songsDurations.count - 1]))
-                    }
-                    
-                }) {
-                    Text("Save trim")
-                }.buttonStyle(.glassProminent)
-                    .padding(.top, 10)
-            } else {
-                Button(action: {
-                    print("didnt save")
-                }) {
-                    Text("Save trim")
-                }.buttonStyle(.glass)
-                    .padding(.top, 10)
-            }
-             */
-            
-            //audioControls(url: songURL, start: previewStart, end: previewEnd, playID: 100, isTrimming: true)
-            //    .padding(.bottom, 80)
             
             trimSlider()
                 .padding(.bottom, 200)
@@ -809,8 +746,7 @@ struct ContentView: View {
                     STATE = ""
                 }
                 player?.stop()
-                //let newTrim: [trimKey: trimms] = [trimKey(id: kitID, kitPart: kitPartsNames[partNumber]): trimms(startTrim: previewStart, endTrim: previewEnd)]
-                kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[partNumber])] = trimms(startTrim: previewStart, endTrim: previewEnd)
+                kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[partNumber])] = trimValues(startTrim: previewStart, endTrim: previewEnd)
                 print("Start trim")
                 print(kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[partNumber])]?.startTrim ?? "Error")
                 print("End trim")
@@ -851,7 +787,7 @@ struct ContentView: View {
                             .clipShape(RoundedRectangle(cornerRadius: 18))
                         
                     } else {
-                        if let nsImage = loadImage(from: imagesURLs[kitID]) {
+                        if let nsImage = loadImage(from: kitImageURLs[kitID]) {
                             Image(nsImage: nsImage)
                                 .resizable()
                                 .scaledToFit()
@@ -873,7 +809,7 @@ struct ContentView: View {
                 .padding(.bottom, 200)
             TextField("Kit name", text: $songName)
                 .frame(width: 150)
-                .onAppear() {songName = songsNames[kitID]}
+                .onAppear() {songName = kitNames[kitID]}
             HStack {
                 Button(action: {
                     STATE = "main"
@@ -883,8 +819,8 @@ struct ContentView: View {
                         .font(.system(size: 20))
                 }.buttonStyle(.glass)
                 Button(action: {
-                    imagesURLs[kitID] = imageURL
-                    songsNames[kitID] = songName
+                    kitImageURLs[kitID] = imageURL
+                    kitNames[kitID] = songName
                     STATE = "main"
                     isEditingKits = false
                 }) {
@@ -914,7 +850,7 @@ struct ContentView: View {
                 HStack {
                     Image(systemName: "pencil")
                         .font(.system(size: 25))
-                    Text("Editing \(songsNames[kitID])")
+                    Text("Editing \(kitNames[kitID])")
                         .font(.system(size: 25, weight: .bold, design: .default))
                 }
             }.sharedBackgroundVisibility(.hidden)
@@ -936,7 +872,7 @@ struct ContentView: View {
         ZStack {
             ZStack {
                 VStack {
-                    if let nsImage = loadImage(from: imagesURLs[kitID]) {
+                    if let nsImage = loadImage(from: kitImageURLs[kitID]) {
                         Image(nsImage: nsImage)
                             .resizable()
                             .scaledToFit()
@@ -949,7 +885,7 @@ struct ContentView: View {
                         Image(systemName: "photo.badge.plus")
                             .font(.system(size: 80))
                     }
-                    Text(songsNames[kitID])
+                    Text(kitNames[kitID])
                 }
                 VStack {
                     Text("Confirm deletion")
@@ -962,25 +898,25 @@ struct ContentView: View {
                                 .font(.system(size: 20))
                         }.buttonStyle(.glass)
                         Button(action: {
-                            print("DELETING \(songsNames[kitID])")
+                            print("DELETING \(kitNames[kitID])")
                             
-                            print(songsNames)
-                            print(songsURLs)
+                            print(kitNames)
+                            print(kitSongURLs)
                             print(songsDurations)
-                            print(imagesURLs)
+                            print(kitImageURLs)
                             print(kitsTrimms)
                             kitsTrimms = kitsTrimms.filter { $0.key.id != kitID }
-                            songsNames.remove(at: kitID)
-                            songsURLs.remove(at: kitID)
+                            kitNames.remove(at: kitID)
+                            kitSongURLs.remove(at: kitID)
                             //songsDurations.remove(at: kitID)
-                            imagesURLs.remove(at: kitID)
+                            kitImageURLs.remove(at: kitID)
                             STATE = "main"
                             isDeletingKits = false
                             print(kitsTrimms)
-                            print(songsNames)
-                            print(songsURLs)
+                            print(kitNames)
+                            print(kitSongURLs)
                             print(songsDurations)
-                            print(imagesURLs)
+                            print(kitImageURLs)
                         }) {
                             Image(systemName: "checkmark")
                                 .font(.system(size: 20))
@@ -1000,7 +936,7 @@ struct ContentView: View {
                         VStack {
                             Text(kitPartsNames[index]).padding(.leading, 50)
                             //Spacer()
-                            audioControls(url: songsURLs[kitID], start: kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.startTrim ?? -1, end: kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.endTrim ?? -1, playID: index, isTrimming: false)
+                            audioControls(url: kitSongURLs[kitID], start: kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.startTrim ?? -1, end: kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.endTrim ?? -1, playID: index, isTrimming: false)
                             //.padding(.trailing, 160)
                                 .frame(height: 30)
                             
@@ -1018,7 +954,7 @@ struct ContentView: View {
                 HStack {
                     Image(systemName: "pencil")
                         .font(.system(size: 25))
-                    Text("Deleting \(songsNames[kitID])")
+                    Text("Deleting \(kitNames[kitID])")
                         .font(.system(size: 25, weight: .bold, design: .default))
                 }
             }.sharedBackgroundVisibility(.hidden)
