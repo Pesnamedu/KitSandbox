@@ -32,8 +32,8 @@ struct ContentView: View {
         print(kitsTrimms)
     }
     
-    @State private var minAppWidth: CGFloat = 640
-    @State private var minAppHeight: CGFloat = 500
+    @State private var minAppWidth: CGFloat = 740
+    @State private var minAppHeight: CGFloat = 600
     
     @State private var STATE: String = "main"
     
@@ -56,7 +56,7 @@ struct ContentView: View {
             case "start": startMenuView
             case "trim": trimSongView
             case "editingKit": editingKitView
-                
+            case "deletingKit": deletingKitView
             default: debugTestView
             }
         }.frame(minWidth: minAppWidth, maxWidth: 10000, minHeight: minAppHeight, maxHeight: 10000)
@@ -84,7 +84,7 @@ struct ContentView: View {
                         VStack {
                             Text(kitPartsNames[index]).padding(.leading, 50)
                             //Spacer()
-                            audioControls(url: songURL, start: kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.startTrim ?? -1, end: kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.endTrim ?? -1, playID: index, isTrimming: false)
+                            audioControls(url: songsURLs[kitID], start: kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.startTrim ?? -1, end: kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.endTrim ?? -1, playID: index, isTrimming: false)
                             //.padding(.trailing, 160)
                                 .frame(height: 30)
                             
@@ -120,6 +120,8 @@ struct ContentView: View {
             }.sharedBackgroundVisibility(.hidden)
             ToolbarItem(placement: .navigation) {
                 Button(action: {
+                    player?.pause()
+                    isPlaying = false
                     STATE = "main"
                 }) {
                     Image(systemName: "house.fill")
@@ -132,7 +134,6 @@ struct ContentView: View {
     @State private var kitID: Int = 0
     @State private var isDeletingKits: Bool = false
     @State private var isEditingKits: Bool = false
-    @State private var editedKit: Int = -1
     var mainMenuView: some View {
         ZStack {
             if songsNames.isEmpty {
@@ -160,19 +161,21 @@ struct ContentView: View {
                                 if index < songsNames.count {
                                     ZStack {
                                         Button(action: {
-                                            print("\(!isEditingKits) && \(!isDeletingKits)")
+                                            kitID = index
+                                            songName = songsNames[index]
+                                            songURL = songsURLs[index]
+                                            do {
+                                                player = try AVAudioPlayer(contentsOf: songURL)
+                                            } catch { print("Error loading the song") }
+                                            
                                             if !isEditingKits && !isDeletingKits {
-                                                print("!a && !b are both true")
-                                                songName = songsNames[index]
-                                                songURL = songsURLs[index]
-                                                kitID = index
                                                 STATE = ""
                                             } else if isEditingKits {
-                                                editedKit = index
                                                 STATE = "editingKit"
                                             } else if isDeletingKits {
-                                                //STATE = "deletingKits"
+                                                STATE = "deletingKit"
                                             }
+                                            
                                         }) {
                                             ZStack {
                                                 if imagesURLs.count > index {
@@ -216,6 +219,13 @@ struct ContentView: View {
                                                     Image(systemName: "trash")
                                                         .font(.system(size: 100))
                                                         .foregroundStyle(Color.red)
+                                                } else if isEditingKits {
+                                                    RoundedRectangle(cornerRadius: 18)
+                                                        .foregroundStyle(Color.black.opacity(0.6))
+                                                        .frame(width: 150, height: 150)
+                                                    Image(systemName: "pencil")
+                                                        .font(.system(size: 100))
+                                                        .foregroundStyle(Color.blue)
                                                 }
                                             }
                                         }.buttonStyle(.plain)
@@ -824,6 +834,7 @@ struct ContentView: View {
             }.sharedBackgroundVisibility(.hidden)
         }
     }
+    //MARK: Editing Kit Cover
     
     var editingKitView: some View {
         ZStack {
@@ -840,7 +851,7 @@ struct ContentView: View {
                             .clipShape(RoundedRectangle(cornerRadius: 18))
                         
                     } else {
-                        if let nsImage = loadImage(from: imagesURLs[editedKit]) {
+                        if let nsImage = loadImage(from: imagesURLs[kitID]) {
                             Image(nsImage: nsImage)
                                 .resizable()
                                 .scaledToFit()
@@ -862,7 +873,7 @@ struct ContentView: View {
                 .padding(.bottom, 200)
             TextField("Kit name", text: $songName)
                 .frame(width: 150)
-                .onAppear() {songName = songsNames[editedKit]}
+                .onAppear() {songName = songsNames[kitID]}
             HStack {
                 Button(action: {
                     STATE = "main"
@@ -872,8 +883,8 @@ struct ContentView: View {
                         .font(.system(size: 20))
                 }.buttonStyle(.glass)
                 Button(action: {
-                    imagesURLs[editedKit] = imageURL
-                    songsNames[editedKit] = songName
+                    imagesURLs[kitID] = imageURL
+                    songsNames[kitID] = songName
                     STATE = "main"
                     isEditingKits = false
                 }) {
@@ -881,7 +892,7 @@ struct ContentView: View {
                         .font(.system(size: 20))
                 }.buttonStyle(.glassProminent)
             }.padding(.top, 250)
-            //Text("editing: \(editedKit) url: \(imageURL)")
+            //Text("editing: \(kitID) url: \(imageURL)")
         }.fileImporter(isPresented: $doFileImporter, allowedContentTypes: [.image], allowsMultipleSelection: false) { result in
             print("Result: \(result)")
             switch result {
@@ -897,6 +908,129 @@ struct ContentView: View {
                 print("error selecting file")
             }
         
+        }
+        .toolbar() {
+            ToolbarItem(placement: .principal) {
+                HStack {
+                    Image(systemName: "pencil")
+                        .font(.system(size: 25))
+                    Text("Editing \(songsNames[kitID])")
+                        .font(.system(size: 25, weight: .bold, design: .default))
+                }
+            }.sharedBackgroundVisibility(.hidden)
+            ToolbarItem(placement: .navigation) {
+                Button(action: {
+                    player?.pause()
+                    isPlaying = false
+                    STATE = "main"
+                }) {
+                    Image(systemName: "house.fill")
+                }
+            }
+        }
+        
+    }
+    //MARK: Deleting kit
+    
+    var deletingKitView: some View {
+        ZStack {
+            ZStack {
+                VStack {
+                    if let nsImage = loadImage(from: imagesURLs[kitID]) {
+                        Image(nsImage: nsImage)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 150, height: 150)
+                            .clipShape(RoundedRectangle(cornerRadius: 18))
+                    } else {
+                        RoundedRectangle(cornerRadius: 18)
+                            .foregroundStyle(Color.gray)
+                            .frame(width: 150, height: 150)
+                        Image(systemName: "photo.badge.plus")
+                            .font(.system(size: 80))
+                    }
+                    Text(songsNames[kitID])
+                }
+                VStack {
+                    Text("Confirm deletion")
+                    HStack {
+                        Button(action: {
+                            STATE = "main"
+                            isDeletingKits = false
+                        }) {
+                            Image(systemName: "xmark")
+                                .font(.system(size: 20))
+                        }.buttonStyle(.glass)
+                        Button(action: {
+                            print("DELETING \(songsNames[kitID])")
+                            
+                            print(songsNames)
+                            print(songsURLs)
+                            print(songsDurations)
+                            print(imagesURLs)
+                            print(kitsTrimms)
+                            kitsTrimms = kitsTrimms.filter { $0.key.id != kitID }
+                            songsNames.remove(at: kitID)
+                            songsURLs.remove(at: kitID)
+                            //songsDurations.remove(at: kitID)
+                            imagesURLs.remove(at: kitID)
+                            STATE = "main"
+                            isDeletingKits = false
+                            print(kitsTrimms)
+                            print(songsNames)
+                            print(songsURLs)
+                            print(songsDurations)
+                            print(imagesURLs)
+                        }) {
+                            Image(systemName: "checkmark")
+                                .font(.system(size: 20))
+                        }.buttonStyle(.glassProminent)
+                    }.padding(.top, 250)
+                }
+            }.padding(.trailing, 450)
+            
+            
+            
+            ScrollView {
+                VStack {
+                    Rectangle()
+                        .frame(width: 400, height: 20)
+                        .foregroundStyle(Color.black.opacity(0.00001))
+                    ForEach(0...13, id: \.self) { index in
+                        VStack {
+                            Text(kitPartsNames[index]).padding(.leading, 50)
+                            //Spacer()
+                            audioControls(url: songsURLs[kitID], start: kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.startTrim ?? -1, end: kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.endTrim ?? -1, playID: index, isTrimming: false)
+                            //.padding(.trailing, 160)
+                                .frame(height: 30)
+                            
+                        }
+                    }
+                    Rectangle()
+                        .frame(width: 300, height: 20)
+                        .foregroundStyle(Color.black.opacity(0.00001))
+                }
+            }.padding(.leading, 200)
+            
+        }
+        .toolbar() {
+            ToolbarItem(placement: .principal) {
+                HStack {
+                    Image(systemName: "pencil")
+                        .font(.system(size: 25))
+                    Text("Deleting \(songsNames[kitID])")
+                        .font(.system(size: 25, weight: .bold, design: .default))
+                }
+            }.sharedBackgroundVisibility(.hidden)
+            ToolbarItem(placement: .navigation) {
+                Button(action: {
+                    player?.pause()
+                    isPlaying = false
+                    STATE = "main"
+                }) {
+                    Image(systemName: "house.fill")
+                }
+            }
         }
     }
     
