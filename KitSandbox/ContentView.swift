@@ -26,6 +26,10 @@ struct ContentView: View {
         songsDurations.removeAll()
         kitsTrimms.removeAll()
          */
+        print("Image URLs:")
+        print(imagesURLs)
+        print("Kit trimms:")
+        print(kitsTrimms)
     }
     
     @State private var minAppWidth: CGFloat = 640
@@ -51,6 +55,7 @@ struct ContentView: View {
             case "main": mainMenuView
             case "start": startMenuView
             case "trim": trimSongView
+            case "editingKit": editingKitView
                 
             default: debugTestView
             }
@@ -127,6 +132,7 @@ struct ContentView: View {
     @State private var kitID: Int = 0
     @State private var isDeletingKits: Bool = false
     @State private var isEditingKits: Bool = false
+    @State private var editedKit: Int = -1
     var mainMenuView: some View {
         ZStack {
             if songsNames.isEmpty {
@@ -154,15 +160,18 @@ struct ContentView: View {
                                 if index < songsNames.count {
                                     ZStack {
                                         Button(action: {
+                                            print("\(!isEditingKits) && \(!isDeletingKits)")
                                             if !isEditingKits && !isDeletingKits {
+                                                print("!a && !b are both true")
                                                 songName = songsNames[index]
                                                 songURL = songsURLs[index]
                                                 kitID = index
                                                 STATE = ""
                                             } else if isEditingKits {
-                                                
+                                                editedKit = index
+                                                STATE = "editingKit"
                                             } else if isDeletingKits {
-                                                
+                                                //STATE = "deletingKits"
                                             }
                                         }) {
                                             ZStack {
@@ -199,6 +208,14 @@ struct ContentView: View {
                                                     Image(systemName: "photo")
                                                         .font(.system(size: 80))
                                                         .allowsHitTesting(false)
+                                                }
+                                                if isDeletingKits {
+                                                    RoundedRectangle(cornerRadius: 18)
+                                                        .foregroundStyle(Color.black.opacity(0.6))
+                                                        .frame(width: 150, height: 150)
+                                                    Image(systemName: "trash")
+                                                        .font(.system(size: 100))
+                                                        .foregroundStyle(Color.red)
                                                 }
                                             }
                                         }.buttonStyle(.plain)
@@ -256,7 +273,7 @@ struct ContentView: View {
                                     .overlay() {
                                         Image(systemName: "pencil.slash")
                                             .font(.system(size: 20))
-                                            .foregroundStyle(Color.red)
+                                            .foregroundStyle(Color.blue)
                                     }
                             }
                         }.clipShape(Circle())
@@ -281,7 +298,7 @@ struct ContentView: View {
                                     .overlay() {
                                         Image(systemName: "trash.slash")
                                             .font(.system(size: 20))
-                                            .foregroundStyle(Color.red)
+                                            .foregroundStyle(Color.blue)
                                     }
                             }
                         }.clipShape(Circle())
@@ -805,6 +822,81 @@ struct ContentView: View {
                 Text("Trim song")
                     .font(.system(size: 25, weight: .bold, design: .default))
             }.sharedBackgroundVisibility(.hidden)
+        }
+    }
+    
+    var editingKitView: some View {
+        ZStack {
+            Button(action: {
+                importType = .image
+                doFileImporter = true
+            }) {
+                ZStack {
+                    if let nsImage = loadImage(from: imageURL) {
+                        Image(nsImage: nsImage)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 150, height: 150)
+                            .clipShape(RoundedRectangle(cornerRadius: 18))
+                        
+                    } else {
+                        if let nsImage = loadImage(from: imagesURLs[editedKit]) {
+                            Image(nsImage: nsImage)
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: 150, height: 150)
+                                .clipShape(RoundedRectangle(cornerRadius: 18))
+                        } else {
+                            RoundedRectangle(cornerRadius: 18)
+                                .foregroundStyle(Color.blue)
+                                .frame(width: 150, height: 150)
+                            Image(systemName: "photo.badge.plus")
+                                .font(.system(size: 80))
+                        }
+                    }
+                    
+                    //Text("Choose thumbnail")
+                    //    .padding(.top, 180)
+                }
+            }.buttonStyle(.plain)
+                .padding(.bottom, 200)
+            TextField("Kit name", text: $songName)
+                .frame(width: 150)
+                .onAppear() {songName = songsNames[editedKit]}
+            HStack {
+                Button(action: {
+                    STATE = "main"
+                    isEditingKits = false
+                }) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 20))
+                }.buttonStyle(.glass)
+                Button(action: {
+                    imagesURLs[editedKit] = imageURL
+                    songsNames[editedKit] = songName
+                    STATE = "main"
+                    isEditingKits = false
+                }) {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 20))
+                }.buttonStyle(.glassProminent)
+            }.padding(.top, 250)
+            //Text("editing: \(editedKit) url: \(imageURL)")
+        }.fileImporter(isPresented: $doFileImporter, allowedContentTypes: [.image], allowsMultipleSelection: false) { result in
+            print("Result: \(result)")
+            switch result {
+            case .success(let urls):
+                guard let url = urls.first else {
+                    print("no file selected")
+                    return
+                }
+                print("URL: \(url)")
+                imageURL = url
+            
+            case .failure(_):
+                print("error selecting file")
+            }
+        
         }
     }
     
