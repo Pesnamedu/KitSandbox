@@ -30,6 +30,7 @@ struct ContentView: View {
         print(kitImageURLs)
         print("Kit trimValues:")
         print(kitsTrimms)
+        print()
     }
     
     @State private var minAppWidth: CGFloat = 740
@@ -801,28 +802,68 @@ struct ContentView: View {
             trimSlider()
                 .padding(.bottom, 200)
             
-            Button(action: {
-                //print(waveform)
-                if partNumber == 13 {
-                    STATE = ""
+            HStack(spacing: 0) {
+                if partNumber > 0 {
+                    Button(action: {
+                        partNumber -= 1
+                        let start = kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[partNumber])]?.startTrim ?? 0.0
+                        let end = kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[partNumber])]?.endTrim ?? 0.0
+                        player?.stop()
+                        previewStart = start
+                        previewEnd = end
+                        startTrim = String(format: "%.2f", start)
+                        endTrim = String(format: "%.2f", end)
+                        range = Double(start/songsDurations[0])...Double(end/songsDurations[0])
+                    }) {
+                        ZStack {
+                            Circle()
+                                .foregroundStyle(Color.black.opacity(0.0000001))
+                                .frame(width: 25, height: 25)
+                            Image(systemName: "chevron.backward")
+                                .font(.system(size: 20))
+                                .frame(width: 30, height: 35)
+                        }
+                    }
+                    
+                    Rectangle()
+                        .frame(width: 1, height: 20)
                 }
-                player?.stop()
-                kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[partNumber])] = trimValues(startTrim: previewStart, endTrim: previewEnd)
-                print("Start trim")
-                print(kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[partNumber])]?.startTrim ?? "Error")
-                print("End trim")
-                print(kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[partNumber])]?.endTrim ?? "Error")
-                partNumber += 1
-                previewStart = 0.0
-                previewEnd = 0.0
-                startTrim = "0.0"
-                endTrim = "0.0"
-                print("Entire list")
-                print(kitsTrimms)
-            }) {
-                Text("Save & Continue")
-            }.buttonStyle(.glassProminent)
-                .padding(.top, 300)
+                Button(action: {
+                    if partNumber == 13 {
+                        STATE = ""
+                    }
+                    player?.stop()
+                    kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[partNumber])] = trimValues(startTrim: previewStart, endTrim: previewEnd)
+                    
+                    partNumber += 1
+                    if let values = kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[partNumber])] {
+                        let start = values.startTrim
+                        let end = values.endTrim
+                        player?.stop()
+                        previewStart = start
+                        previewEnd = end
+                        startTrim = String(format: "%.2f", start)
+                        endTrim = String(format: "%.2f", end)
+                        range = Double(start/songsDurations[0])...Double(end/songsDurations[0])
+                    } else {
+                        previewStart = 0.0
+                        previewEnd = songsDurations[0]
+                        startTrim = "0.0"
+                        endTrim = String(format: "%.2f", songsDurations[0])
+                        range = 0.0...1.0
+                    }
+                    
+                }) {
+                    Text("Continue")
+                        .font(.system(size: 20))
+                        .frame(width: 100, height: 35)
+                        .foregroundStyle(Color.white)
+                        .clipShape(Capsule())
+                }
+                
+            }.buttonStyle(.plain)
+                .glassEffect(.regular, in: Capsule())
+                .padding(.top, 200)
         
         }.toolbar {
             ToolbarItem(placement: .principal) {
