@@ -154,9 +154,9 @@ struct ContentView: View {
                         .padding(.top, 180)
                 }.padding(.bottom, 180)
             } else {
-                VStack {
+                HStack {
                     ScrollView {
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 190, maximum: 250))]) {
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 200, maximum: 300))]) {
                             ForEach(0..<kitNames.count + 1, id: \.self) { index in
                                 if index < kitNames.count {
                                     ZStack {
@@ -325,6 +325,8 @@ struct ContentView: View {
         }
     }
     //MARK: TrimSlider
+    @State private var trimingWithTextField: String = "none"
+    @FocusState private var isTextFieldFocused: Bool
     func trimSlider() -> some View {
         ZStack {
             HStack(spacing: 0) {
@@ -337,25 +339,25 @@ struct ContentView: View {
             RangeSlider(range: $range)
                 .frame(width: 780, height: 50)
                 .rangeSliderStyle(
-                        HorizontalRangeSliderStyle(
-                            track:
-                                HorizontalRangeTrack(
-                                    view: Rectangle(),
-                                    mask:
-                                            Rectangle().foregroundColor(.white.opacity(0.1))
-                                )
-                                .background(RoundedRectangle(cornerRadius: 9).foregroundColor(Color.black.opacity(0.2)))
-                                .frame(height: 40),
-                            lowerThumb: UnevenRoundedRectangle(topLeadingRadius: 9, bottomLeadingRadius: 9, bottomTrailingRadius: 0, topTrailingRadius: 0).foregroundColor(.white),
-                            upperThumb: UnevenRoundedRectangle(topLeadingRadius: 0, bottomLeadingRadius: 0, bottomTrailingRadius: 9, topTrailingRadius: 9).foregroundColor(.white),
-                            lowerThumbSize: CGSize(width: 15, height: 40),
-                            upperThumbSize: CGSize(width: 15, height: 40),
-                            options: .forceAdjacentValue
-                        )
+                    HorizontalRangeSliderStyle(
+                        track:
+                            HorizontalRangeTrack(
+                                view: Rectangle(),
+                                mask:
+                                    Rectangle().foregroundColor(.white.opacity(0.1))
+                            )
+                            .background(RoundedRectangle(cornerRadius: 9).foregroundColor(Color.black.opacity(0.2)))
+                            .frame(height: 40),
+                        lowerThumb: UnevenRoundedRectangle(topLeadingRadius: 9, bottomLeadingRadius: 9, bottomTrailingRadius: 0, topTrailingRadius: 0).foregroundColor(.white),
+                        upperThumb: UnevenRoundedRectangle(topLeadingRadius: 0, bottomLeadingRadius: 0, bottomTrailingRadius: 9, topTrailingRadius: 9).foregroundColor(.white),
+                        lowerThumbSize: CGSize(width: 15, height: 40),
+                        upperThumbSize: CGSize(width: 15, height: 40),
+                        options: .forceAdjacentValue
                     )
+                )
                 .onChange(of: range) {
-                    startTrim = String(range.lowerBound*Double(songsDurations[songsDurations.count - 1]))
-                    endTrim = String(range.upperBound*Double(songsDurations[songsDurations.count - 1]))
+                    startTrim = String(format: "%.3f", range.lowerBound*Double(songsDurations[songsDurations.count - 1]))
+                    endTrim = String(format: "%.3f", range.upperBound*Double(songsDurations[songsDurations.count - 1]))
                     
                     if Float(startTrim) ?? 0.0 == 0.0 {
                         previewStart = -1
@@ -382,19 +384,19 @@ struct ContentView: View {
                                 view: Rectangle()
                                     .foregroundColor(.clear),
                                 mask: Rectangle()
-                                    
+                                
                             )
                             .frame(height: 8)
                             .background(
                                 Rectangle()
                                     .foregroundColor(.clear)
                             ),
-
+                        
                         thumb: Capsule()
                             .foregroundColor(isPlaying ?? false ? .white : .white.opacity(0.2)),
-
+                        
                         thumbSize: CGSize(width: 3, height: 40),
-
+                        
                     )
                 )
             Group {
@@ -493,27 +495,86 @@ struct ContentView: View {
                                     .font(.system(size: 20))
                             }
                     }.buttonStyle(.plain)
-                        
+                    
                 }
             }.padding(.trailing, 820)
-            Text(String(format: "%.2f", range.lowerBound*Double(songsDurations[songsDurations.count - 1])))
-                .padding(.top, 70)
-                .offset(x: 750 * CGFloat(range.lowerBound) - 380)
-                .font(.system(size: 15, weight: .regular, design: .monospaced))
-            if range.upperBound - range.lowerBound <= 0.085 {
-                Text(String(format: "%.2f", range.upperBound*Double(songsDurations[songsDurations.count - 1])))
-                    .padding(.bottom, 70)
+            if trimingWithTextField != "start" {
+                Button(action: {
+                    print(trimingWithTextField)
+                    trimingWithTextField = "start"
+                    isTextFieldFocused = true
+                }) {
+                    Text(String(format: "%.2f", range.lowerBound*Double(songsDurations[songsDurations.count - 1])))
+                        .padding(.top, 70)
+                        .font(.system(size: 15, weight: .regular, design: .monospaced))
+                    
+                }.buttonStyle(.plain)
+                    .offset(x: 750 * CGFloat(range.lowerBound) - 380)
+            }
+            if trimingWithTextField != "end" {
+                Button(action: {
+                    print(trimingWithTextField)
+                    trimingWithTextField = "end"
+                    isTextFieldFocused = true
+                }) {
+                    if range.upperBound - range.lowerBound <= 0.085 {
+                        Text(String(format: "%.2f", range.upperBound*Double(songsDurations[songsDurations.count - 1])))
+                            .padding(.bottom, 70)
+                            .font(.system(size: 15, weight: .regular, design: .monospaced))
+                    } else {
+                        Text(String(format: "%.2f", range.upperBound*Double(songsDurations[songsDurations.count - 1])))
+                            .padding(.top, 70)
+                            .font(.system(size: 15, weight: .regular, design: .monospaced))
+                    }
+                }.buttonStyle(.plain)
                     .offset(x: 750 * CGFloat(range.upperBound) - 370)
-                    .font(.system(size: 15, weight: .regular, design: .monospaced))
-            } else {
-                Text(String(format: "%.2f", range.upperBound*Double(songsDurations[songsDurations.count - 1])))
-                    .padding(.top, 70)
-                    .offset(x: 750 * CGFloat(range.upperBound) - 370)
+
+                Text(String(format: "%.2f", (range.upperBound - range.lowerBound)*Double(songsDurations[songsDurations.count - 1])))
+                    .padding(.leading, 860)
                     .font(.system(size: 15, weight: .regular, design: .monospaced))
             }
-            Text(String(format: "%.2f", (range.upperBound - range.lowerBound)*Double(songsDurations[songsDurations.count - 1])))
-                .padding(.leading, 860)
-                .font(.system(size: 15, weight: .regular, design: .monospaced))
+            
+            if trimingWithTextField == "start" {
+                TextField("", text: $startTrim)
+                    .onChange(of: startTrim) { _, newValue in
+                        startTrim = newValue.filter { $0.isNumber || $0 == "."}
+                    }
+                    .focused($isTextFieldFocused)
+                    .onSubmit {
+                        isTextFieldFocused = false
+                        print("Submited \(startTrim)")
+                        print("\(Double(startTrim)!) <> \(range.upperBound)")
+                        if Double(startTrim)! <= range.upperBound*Double(songsDurations[0]) {
+                            range = (Double(startTrim)!/Double(songsDurations[0])...range.upperBound)
+                        }
+                        trimingWithTextField = "none"
+                    }
+                    .frame(width: 50)
+                    .padding(.top, 70)
+                    .offset(x: 750 * CGFloat(range.lowerBound) - 380)
+                    .font(.system(size: 15, weight: .regular, design: .monospaced))
+                    .textFieldStyle(.plain)
+            }
+            if trimingWithTextField == "end" {
+                TextField("", text: $endTrim)
+                    .onChange(of: endTrim) { _, newValue in
+                        endTrim = newValue.filter { $0.isNumber || $0 == "."}
+                    }
+                    .focused($isTextFieldFocused)
+                    .onSubmit {
+                        isTextFieldFocused = false
+                        if range.lowerBound*Double(songsDurations[0]) <= Double(endTrim)! {
+                            range = range.lowerBound...(Double(endTrim)!/Double(songsDurations[0]))
+                        }
+                        print("Submited \(endTrim)")
+                        trimingWithTextField = "none"
+                    }
+                    .frame(width: 50)
+                    .padding(.top, range.upperBound - range.lowerBound <= 0.085 ? -40 : 70)
+                    .offset(x: 750 * CGFloat(range.upperBound) - 370)
+                    .font(.system(size: 15, weight: .regular, design: .monospaced))
+                    .textFieldStyle(.plain)
+            }
         }.padding(.top, 200)
     }
     //MARK: Start menu
