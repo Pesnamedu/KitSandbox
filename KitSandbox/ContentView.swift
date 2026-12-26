@@ -26,6 +26,7 @@ struct ContentView: View {
         songsDurations.removeAll()
         kitsTrimms.removeAll()
          */
+        playingPlayID = 0
         print("Image URLs:")
         print(kitImageURLs)
         print("Kit trimValues:")
@@ -48,6 +49,9 @@ struct ContentView: View {
     @State private var songURL: URL = URL(fileURLWithPath: "")
     @State private var imageURL: URL = URL(fileURLWithPath: "")
     @State private var disabledMessage: String = ""
+    
+    @State private var winX: Double = 1055
+    @State private var winY: Double = 699
     //MARK: Body
     let timer = Timer.publish(every: 0.02, on: .main, in: .common).autoconnect()
     var body: some View {
@@ -59,6 +63,19 @@ struct ContentView: View {
             case "editingKit": editingKitView
             case "deletingKit": deletingKitView
             default: debugTestView
+            }
+            
+            GeometryReader { geometry in
+                ZStack {
+                    Text("X \(winX); Y \(winY)")
+                        .font(.system(size: 8, weight: .regular, design: .monospaced))
+                }
+                .onChange(of: geometry.size) { _, newValue in
+                    winX = Double(newValue.width)
+                    winY = Double(newValue.height)
+                    
+                    //print("X\(winX) Y\(winY)")
+                }
             }
         }.frame(minWidth: minAppWidth, maxWidth: 10000, minHeight: minAppHeight, maxHeight: 10000)
         .onReceive(timer) { _ in
@@ -73,31 +90,74 @@ struct ContentView: View {
             }
         }
     }
+    @State private var isChoosingToEdit: Bool = false //runing out of ideas for variable names
     //MARK: Debug test
     var debugTestView: some View {
         ZStack {
-            ScrollView {
-                VStack {
-                    Rectangle()
-                        .frame(width: 500, height: 20)
-                        .foregroundStyle(Color.black.opacity(0.00001))
-                    ForEach(0...13, id: \.self) { index in
-                        VStack {
-                            Text(kitPartsNames[index]).padding(.leading, 50)
-                            //Spacer()
-                            audioControls(url: kitSongURLs[kitID], start: kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.startTrim ?? -1, end: kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.endTrim ?? -1, playID: index, isTrimming: false)
-                            //.padding(.trailing, 160)
-                                .frame(height: 30)
+            
+            kitInspectUI()
+                .padding(.top, 50)
+            
+            VStack {
+                Spacer()
+                HStack {
+                    Spacer()
+                    HStack(spacing: 0) {
+                        Button(action: {
+                            isChoosingToEdit.toggle()
                             
-                        }
-                    }
-                    Rectangle()
-                        .frame(width: 300, height: 20)
-                        .foregroundStyle(Color.black.opacity(0.00001))
-                }
+                        }) {
+                            Circle()
+                                .frame(width: 50, height: 45)
+                                .foregroundStyle(Color.gray.opacity(0.00001))
+                                .overlay() {
+                                    if !isChoosingToEdit {
+                                        Image(systemName: "pencil")
+                                            .font(.system(size: 20))
+                                            .foregroundStyle(isDeletingKits ? Color.gray.opacity(0.6) : Color.white)
+                                    } else {
+                                        Image(systemName: "pencil.slash")
+                                            .font(.system(size: 20))
+                                            .foregroundStyle(isDeletingKits ? Color.gray.opacity(0.6) : Color.white)
+                                    }
+                                }
+                        }.clipShape(Circle())
+                        Button(action: {
+                            
+                        }) {
+                            Circle()
+                                .frame(width: 50, height: 45)
+                                .foregroundStyle(Color.gray.opacity(0.00001))
+                                .overlay() {
+                                    Image(systemName: "trash")
+                                        .font(.system(size: 20))
+                                        .foregroundStyle(isEditingKits ? Color.gray.opacity(0.6) : Color.white)
+                                }
+                        }.clipShape(Circle())
+                    }.buttonStyle(.plain)
+                        .glassEffect(.regular, in: Capsule())
+                        .padding(.trailing, 20)
+                }.padding(.bottom, 20)
             }
             
-        }.toolbar() {
+        }
+        .background {
+            ZStack {
+                if let nsImage = loadImage(from: kitImageURLs[kitID]) {
+                    Image(nsImage: nsImage)
+                        .resizable()
+                        //.scaledToFill()
+                        .frame(width: winX, height: winY + 50)
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                        //.padding(.bottom, 40)
+                }
+                Rectangle()
+                    .foregroundStyle(.ultraThinMaterial)
+                    .frame(width: winX, height: winY)
+                    .padding(.top, 50)
+            }
+        }.ignoresSafeArea()
+        .toolbar() {
             ToolbarItem(placement: .principal) {
                 HStack {
                     if kitImageURLs[kitID] != URL(fileURLWithPath: "") {
@@ -130,6 +190,153 @@ struct ContentView: View {
             }
         }
     }
+    func kitInspectUI() -> some View { //how do I name this
+        ZStack {
+            if winX <= 840 {
+                ScrollView {
+                    VStack {
+                        Rectangle()
+                            .frame(width: 400, height: 20)
+                            .foregroundStyle(Color.black.opacity(0.00001))
+                        
+                        ForEach(0...13, id: \.self) { index in
+                            ZStack {
+                                VStack(spacing: 3) {
+                                    Text(kitPartsNames[index]).padding(.leading, 50)
+                                        .padding(.top, 6)
+                                    //Spacer()
+                                    audioControls(url: kitSongURLs[kitID], start: kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.startTrim ?? -1, end: kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.endTrim ?? -1, playID: index, isTrimming: false)
+                                    //.padding(.trailing, 160)
+                                        .frame(height: 30)
+                                    
+                                }.frame(width: 350, height: 60)
+                                    .background(.ultraThinMaterial)
+                                    .clipShape(RoundedRectangle(cornerRadius: 18))
+                                if isChoosingToEdit {
+                                    editKitPartButton(index: index)
+                                }
+                            }
+                        }
+                        Rectangle()
+                            .frame(width: 300, height: 20)
+                            .foregroundStyle(Color.black.opacity(0.00001))
+                    }
+                }
+            } else {
+                HStack(spacing: 0) {
+                    ScrollView {
+                        VStack {
+                            Rectangle()
+                                .frame(width: 400, height: 20)
+                                .foregroundStyle(Color.black.opacity(0.00001))
+                            
+                            ForEach(0...6, id: \.self) { index in
+                                ZStack {
+                                    VStack(spacing: 3) {
+                                        Text(kitPartsNames[index]).padding(.leading, 50)
+                                            .padding(.top, 6)
+                                        //Spacer()
+                                        audioControls(url: kitSongURLs[kitID], start: kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.startTrim ?? -1, end: kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.endTrim ?? -1, playID: index, isTrimming: false)
+                                        //.padding(.trailing, 160)
+                                            .frame(height: 30)
+                                        
+                                    }.frame(width: 350, height: 60)
+                                        .background(.ultraThinMaterial)
+                                        .clipShape(RoundedRectangle(cornerRadius: 18))
+                                    if isChoosingToEdit {
+                                        editKitPartButton(index: index)
+                                    }
+                                }
+                            }
+                            Rectangle()
+                                .frame(width: 300, height: 20)
+                                .foregroundStyle(Color.black.opacity(0.00001))
+                        }
+                    }
+                    ScrollView {
+                        VStack {
+                            Rectangle()
+                                .frame(width: 400, height: 20)
+                                .foregroundStyle(Color.black.opacity(0.00001))
+                            
+                            ForEach(7...13, id: \.self) { index in
+                                ZStack {
+                                    VStack(spacing: 3) {
+                                        Text(kitPartsNames[index]).padding(.leading, 50)
+                                            .padding(.top, 6)
+                                        //Spacer()
+                                        audioControls(url: kitSongURLs[kitID], start: kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.startTrim ?? -1, end: kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.endTrim ?? -1, playID: index, isTrimming: false)
+                                        //.padding(.trailing, 160)
+                                            .frame(height: 30)
+                                    }.frame(width: 350, height: 60)
+                                        .background(.ultraThinMaterial)
+                                        .clipShape(RoundedRectangle(cornerRadius: 18))
+                                    if isChoosingToEdit {
+                                        editKitPartButton(index: index)
+                                    }
+                                }
+                            }
+                            Rectangle()
+                                .frame(width: 300, height: 20)
+                                .foregroundStyle(Color.black.opacity(0.00001))
+                        }
+                    }
+                }
+            }
+        }
+    }
+    func editKitPartButton(index: Int) -> some View {
+        ZStack {
+            if isChoosingToEdit {
+                Button(action: {
+                    print("Song URL: \(songURL)")
+                    Task {
+                        do {
+                            songsDurations.removeAll()
+                            player = try AVAudioPlayer(contentsOf: songURL)
+                            print("Setting range to 0.0 ... \(Double(player?.duration ?? 0.67))")
+                            //range = 0.0...Double(player?.duration ?? 0.67)
+                            songsDurations.append(Float(player?.duration ?? 0.67))
+                            print(player?.duration ?? "Err loading duration")
+                        } catch {
+                            print("Failed to load duration: \\(error)")
+                        }
+                        print("Songs Durations \(songsDurations)")
+                        partNumber = index
+                        print("Part number: \(partNumber)")
+                        if let values = kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[partNumber])] {
+                            print(values)
+                            let start = values.startTrim
+                            let end = values.endTrim
+                            player?.stop()
+                            previewStart = start
+                            previewEnd = end
+                            startTrim = String(format: "%.2f", start)
+                            endTrim = String(format: "%.2f", end)
+                            range = Double(start/songsDurations[0])...Double(end/songsDurations[0])
+                        }
+                        STATE = "trim"
+                        
+                    }
+                    do {
+                        waveform = try makeWaveform(from: songURL)
+                        print(waveform)
+                    } catch {
+                        print("error making waveform")
+                    }
+                    //STATE = "trim"
+                }) {
+                    Image(systemName: "pencil")
+                        .font(.system(size: 15))
+                        .frame(width: 30, height: 30)
+                }.buttonStyle(.plain)
+                    .glassEffect(.regular, in: Circle())
+                    .padding(.leading, 310)
+                    .padding(.bottom, 20)
+            }
+        }
+    }
+    
     //MARK: Main menu
     @State private var range = 0.0...25.0
     @State private var kitID: Int = 0
@@ -232,7 +439,7 @@ struct ContentView: View {
                                         Text(kitNames[index])
                                             .padding(.top, 180)
                                     }.frame(width: 150, height: 180)
-                                } else {
+                                } else if !isDeletingKits && !isEditingKits {
                                     ZStack {
                                         Button(action: {
                                             STATE = "start"
@@ -376,7 +583,7 @@ struct ContentView: View {
                     print("Range: 0.0 ... \(range.upperBound)")
                     range = 0.0...Double(songsDurations[songsDurations.count - 1])
                 }
-            ValueSlider(value: $currentTime, in: 0.0...songsDurations[songsDurations.count - 1])
+            ValueSlider(value: $currentTime, in: 0.0...songsDurations[0])
                 .frame(width: 760, height: 40)
                 .valueSliderStyle(
                     HorizontalValueSliderStyle(
@@ -802,69 +1009,97 @@ struct ContentView: View {
             trimSlider()
                 .padding(.bottom, 200)
             
-            HStack(spacing: 0) {
-                if partNumber > 0 {
-                    Button(action: {
-                        partNumber -= 1
-                        let start = kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[partNumber])]?.startTrim ?? 0.0
-                        let end = kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[partNumber])]?.endTrim ?? 0.0
-                        player?.stop()
-                        previewStart = start
-                        previewEnd = end
-                        startTrim = String(format: "%.2f", start)
-                        endTrim = String(format: "%.2f", end)
-                        range = Double(start/songsDurations[0])...Double(end/songsDurations[0])
-                    }) {
-                        ZStack {
-                            Circle()
-                                .foregroundStyle(Color.black.opacity(0.0000001))
-                                .frame(width: 25, height: 25)
-                            Image(systemName: "chevron.backward")
-                                .font(.system(size: 20))
-                                .frame(width: 30, height: 35)
+            if !isChoosingToEdit {
+                HStack(spacing: 0) {
+                    if partNumber > 0 {
+                        Button(action: {
+                            partNumber -= 1
+                            let start = kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[partNumber])]?.startTrim ?? 0.0
+                            let end = kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[partNumber])]?.endTrim ?? 0.0
+                            player?.stop()
+                            previewStart = start
+                            previewEnd = end
+                            startTrim = String(format: "%.2f", start)
+                            endTrim = String(format: "%.2f", end)
+                            range = Double(start/songsDurations[0])...Double(end/songsDurations[0])
+                        }) {
+                            ZStack {
+                                Circle()
+                                    .foregroundStyle(Color.black.opacity(0.0000001))
+                                    .frame(width: 25, height: 25)
+                                Image(systemName: "chevron.backward")
+                                    .font(.system(size: 20))
+                                    .frame(width: 30, height: 35)
+                            }
                         }
+                        
+                        Rectangle()
+                            .frame(width: 1, height: 20)
+                    }
+                    Button(action: {
+                        player?.stop()
+                        kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[partNumber])] = trimValues(startTrim: previewStart, endTrim: previewEnd)
+                        if partNumber == 13 {
+                            STATE = ""
+                        } else {
+                            partNumber += 1
+                            if let values = kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[partNumber])] {
+                                let start = values.startTrim
+                                let end = values.endTrim
+                                player?.stop()
+                                previewStart = start
+                                previewEnd = end
+                                startTrim = String(format: "%.2f", start)
+                                endTrim = String(format: "%.2f", end)
+                                range = Double(start/songsDurations[0])...Double(end/songsDurations[0])
+                            } else {
+                                previewStart = 0.0
+                                previewEnd = songsDurations[0]
+                                startTrim = "0.0"
+                                endTrim = String(format: "%.2f", songsDurations[0])
+                                range = 0.0...1.0
+                            }
+                        }
+                    }) {
+                        Text("Continue")
+                            .font(.system(size: 20))
+                            .frame(width: 100, height: 35)
+                            .foregroundStyle(Color.white)
+                            .clipShape(Capsule())
                     }
                     
+                }.buttonStyle(.plain)
+                    .glassEffect(.regular, in: Capsule())
+                    .padding(.top, 200)
+            } else {
+                HStack(spacing: 0) {
+                    Button(action: {
+                        player?.stop()
+                        STATE = ""
+                    }) {
+                        Text("Cancle")
+                            .font(.system(size: 20))
+                            .frame(width: 80, height: 35)
+                            .foregroundStyle(Color.white)
+                            .clipShape(Capsule())
+                    }
                     Rectangle()
                         .frame(width: 1, height: 20)
-                }
-                Button(action: {
-                    if partNumber == 13 {
-                        STATE = ""
-                    }
-                    player?.stop()
-                    kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[partNumber])] = trimValues(startTrim: previewStart, endTrim: previewEnd)
-                    
-                    partNumber += 1
-                    if let values = kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[partNumber])] {
-                        let start = values.startTrim
-                        let end = values.endTrim
+                    Button(action: {
                         player?.stop()
-                        previewStart = start
-                        previewEnd = end
-                        startTrim = String(format: "%.2f", start)
-                        endTrim = String(format: "%.2f", end)
-                        range = Double(start/songsDurations[0])...Double(end/songsDurations[0])
-                    } else {
-                        previewStart = 0.0
-                        previewEnd = songsDurations[0]
-                        startTrim = "0.0"
-                        endTrim = String(format: "%.2f", songsDurations[0])
-                        range = 0.0...1.0
+                        kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[partNumber])] = trimValues(startTrim: previewStart, endTrim: previewEnd)
+                        STATE = ""
+                    }) {
+                        Text("Save")
+                            .font(.system(size: 20))
+                            .frame(width: 60, height: 35)
+                            .foregroundStyle(Color.white)
+                            .clipShape(Capsule())
                     }
-                    
-                }) {
-                    Text("Continue")
-                        .font(.system(size: 20))
-                        .frame(width: 100, height: 35)
-                        .foregroundStyle(Color.white)
-                        .clipShape(Capsule())
-                }
-                
-            }.buttonStyle(.plain)
-                .glassEffect(.regular, in: Capsule())
-                .padding(.top, 200)
-        
+                }.buttonStyle(.plain)
+                    .glassEffect(.regular, in: Capsule())
+                    .padding(.top, 200)
+            }
         }.toolbar {
             ToolbarItem(placement: .principal) {
                 Text("Trim song")
@@ -872,6 +1107,13 @@ struct ContentView: View {
             }.sharedBackgroundVisibility(.hidden)
         }
     }
+    /*
+    var trimEdit: some View {
+        ZStack {
+            
+        }
+    }
+     */
     //MARK: Editing Kit Cover
     
     var editingKitView: some View {
@@ -981,11 +1223,13 @@ struct ContentView: View {
                             .frame(width: 150, height: 150)
                             .clipShape(RoundedRectangle(cornerRadius: 18))
                     } else {
-                        RoundedRectangle(cornerRadius: 18)
-                            .foregroundStyle(Color.gray)
-                            .frame(width: 150, height: 150)
-                        Image(systemName: "photo.badge.plus")
-                            .font(.system(size: 80))
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 18)
+                                .foregroundStyle(Color.gray)
+                                .frame(width: 150, height: 150)
+                            Image(systemName: "photo")
+                                .font(.system(size: 80))
+                        }
                     }
                     Text(kitNames[kitID])
                 }
