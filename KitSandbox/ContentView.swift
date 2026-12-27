@@ -314,6 +314,9 @@ struct ContentView: View {
                             startTrim = String(format: "%.2f", start)
                             endTrim = String(format: "%.2f", end)
                             range = Double(start/songsDurations[0])...Double(end/songsDurations[0])
+                            print("-----Range \(range)")
+                            print("-----Start \(startTrim)")
+                            print("-----End \(endTrim)")
                         }
                         STATE = "trim"
                         
@@ -581,7 +584,7 @@ struct ContentView: View {
                 }
                 .onAppear() {
                     print("Range: 0.0 ... \(range.upperBound)")
-                    range = 0.0...Double(songsDurations[songsDurations.count - 1])
+                    //range = 0.0...Double(songsDurations[songsDurations.count - 1])
                 }
             ValueSlider(value: $currentTime, in: 0.0...songsDurations[0])
                 .frame(width: 760, height: 40)
