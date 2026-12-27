@@ -50,8 +50,8 @@ struct ContentView: View {
     @State private var imageURL: URL = URL(fileURLWithPath: "")
     @State private var disabledMessage: String = ""
     
-    @State private var winX: Double = 1055
-    @State private var winY: Double = 699
+    @State private var winX: Double = 2000
+    @State private var winY: Double = 1500
     //MARK: Body
     let timer = Timer.publish(every: 0.02, on: .main, in: .common).autoconnect()
     var body: some View {
@@ -92,6 +92,7 @@ struct ContentView: View {
     }
     @State private var isChoosingToEdit: Bool = false //runing out of ideas for variable names
     //MARK: Debug test
+    @State private var isLoading: Bool = false
     var debugTestView: some View {
         ZStack {
             
@@ -104,23 +105,44 @@ struct ContentView: View {
                     Spacer()
                     HStack(spacing: 0) {
                         Button(action: {
-                            isChoosingToEdit.toggle()
-                            
-                        }) {
-                            Circle()
-                                .frame(width: 50, height: 45)
-                                .foregroundStyle(Color.gray.opacity(0.00001))
-                                .overlay() {
-                                    if !isChoosingToEdit {
-                                        Image(systemName: "pencil")
-                                            .font(.system(size: 20))
-                                            .foregroundStyle(isDeletingKits ? Color.gray.opacity(0.6) : Color.white)
-                                    } else {
-                                        Image(systemName: "pencil.slash")
-                                            .font(.system(size: 20))
-                                            .foregroundStyle(isDeletingKits ? Color.gray.opacity(0.6) : Color.white)
+                            if isChoosingToEdit {
+                                isChoosingToEdit = false
+                            } else {
+                                isChoosingToEdit = true
+                                if !loadedWaveForm {
+                                    isLoading = true
+                                    Task {
+                                        
+                                        do {
+                                            waveform = try makeWaveform(from: songURL)
+                                            loadedWaveForm = true
+                                            print(waveform)
+                                        } catch {
+                                            print("error making waveform")
+                                        }
+                                        isLoading = false
                                     }
                                 }
+                            }
+                        }) {
+                            if !isLoading {
+                                Circle()
+                                    .frame(width: 50, height: 45)
+                                    .foregroundStyle(Color.gray.opacity(0.00001))
+                                    .overlay() {
+                                        if !isChoosingToEdit {
+                                            Image(systemName: "pencil")
+                                                .font(.system(size: 20))
+                                                .foregroundStyle(isDeletingKits ? Color.gray.opacity(0.6) : Color.white)
+                                        } else {
+                                            Image(systemName: "pencil.slash")
+                                                .font(.system(size: 20))
+                                                .foregroundStyle(isDeletingKits ? Color.gray.opacity(0.6) : Color.white)
+                                        }
+                                    }
+                            } else {
+                                ProgressView()
+                            }
                         }.clipShape(Circle())
                         Button(action: {
                             
@@ -140,6 +162,14 @@ struct ContentView: View {
                 }.padding(.bottom, 20)
             }
             
+            if isLoading {
+                RoundedRectangle(cornerRadius: 18)
+                    .frame(width: winX, height: winY + 50, alignment: .center)
+                    .foregroundStyle(.ultraThinMaterial)
+                    .ignoresSafeArea()
+                ProgressView()
+                    
+            }
         }
         .background {
             ZStack {
@@ -160,20 +190,24 @@ struct ContentView: View {
         .toolbar() {
             ToolbarItem(placement: .principal) {
                 HStack {
-                    if kitImageURLs[kitID] != URL(fileURLWithPath: "") {
-                        if let nsImage = loadImage(from: kitImageURLs[kitID]) {
-                            Image(nsImage: nsImage)
-                                .resizable()
-                                .scaledToFit()
+                    ZStack {
+                        if kitImageURLs[kitID] != URL(fileURLWithPath: "") {
+                            if let nsImage = loadImage(from: kitImageURLs[kitID]) {
+                                Image(nsImage: nsImage)
+                                    .resizable()
+                                    .scaledToFit()
+                                    .frame(width: 30, height: 30)
+                                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                            }
+                        } else {
+                            RoundedRectangle(cornerRadius: 8)
+                                .foregroundStyle(Color.blue)
                                 .frame(width: 30, height: 30)
-                                .clipShape(RoundedRectangle(cornerRadius: 8))
+                            Image(systemName: "photo")
+                                .font(.system(size: 20))
                         }
-                    } else {
-                        RoundedRectangle(cornerRadius: 8)
-                            .foregroundStyle(Color.blue)
-                            .frame(width: 30, height: 30)
-                        Image(systemName: "photo")
-                            .font(.system(size: 20))
+                        
+                        
                     }
                     Text(kitNames[kitID])
                         .font(.system(size: 25, weight: .bold, design: .default))
@@ -183,6 +217,8 @@ struct ContentView: View {
                 Button(action: {
                     player?.pause()
                     isPlaying = false
+                    isChoosingToEdit = false
+                    loadedWaveForm = false
                     STATE = "main"
                 }) {
                     Image(systemName: "house.fill")
@@ -190,6 +226,7 @@ struct ContentView: View {
             }
         }
     }
+    //MARK: kit UI
     func kitInspectUI() -> some View { //how do I name this
         ZStack {
             if winX <= 840 {
@@ -285,6 +322,8 @@ struct ContentView: View {
             }
         }
     }
+    //MARK: editKitPart Button
+    @State private var loadedWaveForm: Bool = false
     func editKitPartButton(index: Int) -> some View {
         ZStack {
             if isChoosingToEdit {
@@ -321,12 +360,7 @@ struct ContentView: View {
                         STATE = "trim"
                         
                     }
-                    do {
-                        waveform = try makeWaveform(from: songURL)
-                        print(waveform)
-                    } catch {
-                        print("error making waveform")
-                    }
+                    
                     //STATE = "trim"
                 }) {
                     Image(systemName: "pencil")
@@ -380,7 +414,9 @@ struct ContentView: View {
                                             } catch { print("Error loading the song") }
                                             
                                             if !isEditingKits && !isDeletingKits {
+
                                                 STATE = ""
+                                                
                                             } else if isEditingKits {
                                                 STATE = "editingKit"
                                             } else if isDeletingKits {
@@ -414,13 +450,7 @@ struct ContentView: View {
                                                         }
                                                     }
                                                 } else {
-                                                    Text("NOT \(kitImageURLs.count) > \(index)")
-                                                    RoundedRectangle(cornerRadius: 18)
-                                                        .foregroundStyle(Color.gray)
-                                                        .frame(width: 150, height: 150)
-                                                    Image(systemName: "photo")
-                                                        .font(.system(size: 80))
-                                                        .allowsHitTesting(false)
+                                                    EmptyView()
                                                 }
                                                 if isDeletingKits {
                                                     RoundedRectangle(cornerRadius: 18)
@@ -1205,6 +1235,7 @@ struct ContentView: View {
                 Button(action: {
                     player?.pause()
                     isPlaying = false
+                    loadedWaveForm = false
                     STATE = "main"
                 }) {
                     Image(systemName: "house.fill")
