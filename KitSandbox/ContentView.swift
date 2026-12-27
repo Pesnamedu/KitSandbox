@@ -142,6 +142,7 @@ struct ContentView: View {
                                     }
                             } else {
                                 ProgressView()
+                                    .frame(width: 40, height: 40)
                             }
                         }.clipShape(Circle())
                         Button(action: {
@@ -161,15 +162,7 @@ struct ContentView: View {
                         .padding(.trailing, 20)
                 }.padding(.bottom, 20)
             }
-            
-            if isLoading {
-                RoundedRectangle(cornerRadius: 18)
-                    .frame(width: winX, height: winY + 50, alignment: .center)
-                    .foregroundStyle(.ultraThinMaterial)
-                    .ignoresSafeArea()
-                ProgressView()
-                    
-            }
+           
         }
         .background {
             ZStack {
@@ -328,44 +321,56 @@ struct ContentView: View {
         ZStack {
             if isChoosingToEdit {
                 Button(action: {
-                    print("Song URL: \(songURL)")
-                    Task {
-                        do {
-                            songsDurations.removeAll()
-                            player = try AVAudioPlayer(contentsOf: songURL)
-                            print("Setting range to 0.0 ... \(Double(player?.duration ?? 0.67))")
-                            //range = 0.0...Double(player?.duration ?? 0.67)
-                            songsDurations.append(Float(player?.duration ?? 0.67))
-                            print(player?.duration ?? "Err loading duration")
-                        } catch {
-                            print("Failed to load duration: \\(error)")
+                    if !isLoading {
+                        print("Song URL: \(songURL)")
+                        Task {
+                            do {
+                                songsDurations.removeAll()
+                                player = try AVAudioPlayer(contentsOf: songURL)
+                                print("Setting range to 0.0 ... \(Double(player?.duration ?? 0.67))")
+                                //range = 0.0...Double(player?.duration ?? 0.67)
+                                songsDurations.append(Float(player?.duration ?? 0.67))
+                                print(player?.duration ?? "Err loading duration")
+                            } catch {
+                                print("Failed to load duration: \\(error)")
+                            }
+                            print("Songs Durations \(songsDurations)")
+                            partNumber = index
+                            print("Part number: \(partNumber)")
+                            if let values = kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[partNumber])] {
+                                print(values)
+                                let start = values.startTrim
+                                let end = values.endTrim
+                                player?.stop()
+                                previewStart = start
+                                previewEnd = end
+                                startTrim = String(format: "%.2f", start)
+                                endTrim = String(format: "%.2f", end)
+                                range = Double(start/songsDurations[0])...Double(end/songsDurations[0])
+                                print("-----Range \(range)")
+                                print("-----Start \(startTrim)")
+                                print("-----End \(endTrim)")
+                            }
+                            STATE = "trim"
+                            
                         }
-                        print("Songs Durations \(songsDurations)")
-                        partNumber = index
-                        print("Part number: \(partNumber)")
-                        if let values = kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[partNumber])] {
-                            print(values)
-                            let start = values.startTrim
-                            let end = values.endTrim
-                            player?.stop()
-                            previewStart = start
-                            previewEnd = end
-                            startTrim = String(format: "%.2f", start)
-                            endTrim = String(format: "%.2f", end)
-                            range = Double(start/songsDurations[0])...Double(end/songsDurations[0])
-                            print("-----Range \(range)")
-                            print("-----Start \(startTrim)")
-                            print("-----End \(endTrim)")
-                        }
-                        STATE = "trim"
                         
+                        //STATE = "trim"
                     }
-                    
-                    //STATE = "trim"
                 }) {
-                    Image(systemName: "pencil")
-                        .font(.system(size: 15))
-                        .frame(width: 30, height: 30)
+                    if !isLoading {
+                        Image(systemName: "pencil")
+                            .font(.system(size: 15))
+                            .frame(width: 30, height: 30)
+                            .background {
+                                Circle()
+                                    .frame(width: 30, height: 30)
+                                    .foregroundStyle(Color.white.opacity(0.0001))
+                            }
+                    } else {
+                        ProgressView()
+                            .frame(width: 0, height: 0)
+                    }
                 }.buttonStyle(.plain)
                     .glassEffect(.regular, in: Circle())
                     .padding(.leading, 310)
