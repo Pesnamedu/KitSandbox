@@ -702,6 +702,7 @@ struct ContentView: View {
     }
     //MARK: TrimSlider
     @State private var trimingWithTextField: String = "none"
+    @State private var trimThumbSizeMultiplier: CGFloat = 1
     @FocusState private var isTextFieldFocused: Bool
     func trimSlider() -> some View {
         ZStack {
@@ -724,8 +725,22 @@ struct ContentView: View {
                             )
                             .background(RoundedRectangle(cornerRadius: 9).foregroundColor(Color.black.opacity(0.2)))
                             .frame(height: 40),
-                        lowerThumb: UnevenRoundedRectangle(topLeadingRadius: 9, bottomLeadingRadius: 9, bottomTrailingRadius: 0, topTrailingRadius: 0).foregroundColor(.white),
-                        upperThumb: UnevenRoundedRectangle(topLeadingRadius: 0, bottomLeadingRadius: 0, bottomTrailingRadius: 9, topTrailingRadius: 9).foregroundColor(.white),
+                        lowerThumb: UnevenRoundedRectangle(topLeadingRadius: 9, bottomLeadingRadius: 9, bottomTrailingRadius: 0, topTrailingRadius: 0).foregroundColor(.white)
+                            .onHover() { hover in
+                                if hover {
+                                    hoveringOver = "lowerTrimThumb"
+                                } else {
+                                    hoveringOver = ""
+                                }
+                            },
+                        upperThumb: UnevenRoundedRectangle(topLeadingRadius: 0, bottomLeadingRadius: 0, bottomTrailingRadius: 9, topTrailingRadius: 9).foregroundColor(.white)
+                            .onHover() { hover in
+                                if hover {
+                                    hoveringOver = "upperTrimThumb"
+                                } else {
+                                    hoveringOver = ""
+                                }
+                            },
                         lowerThumbSize: CGSize(width: 15, height: 40),
                         upperThumbSize: CGSize(width: 15, height: 40),
                         options: .forceAdjacentValue
@@ -755,8 +770,11 @@ struct ContentView: View {
                         in: 0.0...songsDurations[0],
                         onEditingChanged: { editing in
                             isEditing = editing
-                            player?.currentTime = TimeInterval(currentTime)
-                        })
+                            if !isEditing {
+                                player?.currentTime = TimeInterval(currentTime)
+                            }
+                        }
+                )
                 .frame(width: 760, height: 40)
                 .valueSliderStyle(
                     HorizontalValueSliderStyle(
@@ -774,12 +792,26 @@ struct ContentView: View {
                             ),
                         
                         thumb: Capsule()
-                            .foregroundColor(isPlaying ?? false ? .white : .white.opacity(0.2)),
+                                .foregroundColor(isPlaying ?? false ? .white : .black.opacity(0.7))
+                                .onHover() { hover in
+                                    if hover {
+                                        hoveringOver = "trimStatus"
+                                        withAnimation(.easeOut(duration: 0.2)) {
+                                            trimThumbSizeMultiplier = 1.5
+                                        }
+                                    } else {
+                                        hoveringOver = ""
+                                        withAnimation(.easeOut(duration: 0.2)) {
+                                            trimThumbSizeMultiplier = 1.0
+                                        }
+                                    }
+                                },
                         
-                        thumbSize: CGSize(width: 3, height: 40),
+                        thumbSize: CGSize(width: 3*(pow(trimThumbSizeMultiplier, 2)), height: 40*trimThumbSizeMultiplier),
                         
                     )
                 )
+                
                 
                 
             Group {
@@ -1013,7 +1045,7 @@ struct ContentView: View {
             VStack {
                 Spacer()
                 Text(disabledMessage)
-                if songName == "" || songURL == URL(fileURLWithPath: "") && imageURL != URL(fileURLWithPath: "") {
+                if songName == "" || songURL == URL(fileURLWithPath: "") {//&& imageURL != URL(fileURLWithPath: "") {
                     Button("Continue") {
                         disabledMessage = "You need to select the name and file."
                     }.buttonStyle(.glass)
