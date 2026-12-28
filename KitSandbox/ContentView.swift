@@ -726,6 +726,11 @@ struct ContentView: View {
                             .background(RoundedRectangle(cornerRadius: 9).foregroundColor(Color.black.opacity(0.2)))
                             .frame(height: 40),
                         lowerThumb: UnevenRoundedRectangle(topLeadingRadius: 9, bottomLeadingRadius: 9, bottomTrailingRadius: 0, topTrailingRadius: 0).foregroundColor(.white)
+                            .overlay() {
+                                Image(systemName: "chevron.compact.left")
+                                    .font(.system(size: 30))
+                                    .foregroundStyle(hoveringOver == "lowerTrimThumb" ? Color.black.opacity(0.6) : Color.white)
+                            }
                             .onHover() { hover in
                                 if hover {
                                     hoveringOver = "lowerTrimThumb"
@@ -734,6 +739,11 @@ struct ContentView: View {
                                 }
                             },
                         upperThumb: UnevenRoundedRectangle(topLeadingRadius: 0, bottomLeadingRadius: 0, bottomTrailingRadius: 9, topTrailingRadius: 9).foregroundColor(.white)
+                            .overlay() {
+                                Image(systemName: "chevron.compact.right")
+                                    .font(.system(size: 30))
+                                    .foregroundStyle(hoveringOver == "upperTrimThumb" ? Color.black.opacity(0.6) : Color.white)
+                            }
                             .onHover() { hover in
                                 if hover {
                                     hoveringOver = "upperTrimThumb"
