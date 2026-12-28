@@ -64,7 +64,7 @@ struct ContentView: View {
             case "deletingKit": deletingKitView
             default: debugTestView
             }
-            
+            Text("Hovering: \(hoveringOver)")
             GeometryReader { geometry in
                 ZStack {
                     Text("X \(winX); Y \(winY)")
@@ -384,6 +384,8 @@ struct ContentView: View {
     @State private var kitID: Int = 0
     @State private var isDeletingKits: Bool = false
     @State private var isEditingKits: Bool = false
+    @State private var hoveringOver: String = ""
+    @State private var buttonFrame: CGFloat = 40
     var mainMenuView: some View {
         ZStack {
             if kitNames.isEmpty {
@@ -401,7 +403,6 @@ struct ContentView: View {
                         }
                     }.buttonStyle(.plain)
                     Text("Create new Kit")
-                        .padding(.top, 180)
                 }.padding(.bottom, 180)
             } else {
                 HStack {
@@ -477,7 +478,7 @@ struct ContentView: View {
                                         Text(kitNames[index])
                                             .padding(.top, 180)
                                     }.frame(width: 150, height: 180)
-                                } else if !isDeletingKits && !isEditingKits {
+                                }/* else if !isDeletingKits && !isEditingKits {
                                     ZStack {
                                         Button(action: {
                                             STATE = "start"
@@ -495,74 +496,204 @@ struct ContentView: View {
                                             .padding(.top, 180)
                                     }
                                 }
+                                */
                             }
                         }.padding(.top, 10)
                     }.padding(.horizontal, 20)
                     Spacer()
                 }
             }
-            
+            //MARK: Bottom right menu
             VStack {
                 Spacer()
                 HStack {
                     Spacer()
-                    HStack(spacing: 0) {
-                        Button(action: {
-                            if !isDeletingKits {
-                                isEditingKits.toggle()
-                            }
-                        }) {
-                            if !isEditingKits {
-                                Circle()
-                                    .frame(width: 50, height: 45)
-                                    .foregroundStyle(Color.gray.opacity(0.00001))
-                                    .overlay() {
-                                        Image(systemName: "pencil")
-                                            .font(.system(size: 20))
-                                            .foregroundStyle(isDeletingKits ? Color.gray.opacity(0.6) : Color.white)
+                    ZStack {
+                        Capsule()
+                            .frame(width: 180, height: 80, alignment: .center)
+                            .foregroundStyle(Color.black.opacity(0.0001))
+                            .onHover { hover in
+                                if hover {
+                                    withAnimation(.easeOut(duration: 0.3)) {
+                                        buttonFrame = 100
                                     }
-                            } else {
-                                Circle()
-                                    .frame(width: 50, height: 45)
-                                    .foregroundStyle(Color.gray.opacity(0.00001))
-                                    .overlay() {
-                                        Image(systemName: "pencil.slash")
-                                            .font(.system(size: 20))
-                                            .foregroundStyle(Color.blue)
-                                    }
+                                } else {
+                                    
+                                }
                             }
-                        }.clipShape(Circle())
-                        Button(action: {
-                            if !isEditingKits {
-                                isDeletingKits.toggle()
-                            }
-                        }) {
-                            if !isDeletingKits {
-                                Circle()
-                                    .frame(width: 50, height: 45)
-                                    .foregroundStyle(Color.gray.opacity(0.00001))
+                            .allowsHitTesting(false)
+                        
+                        HStack(spacing: 0) {
+                            Button(action: {
+                                STATE = "start"
+                                kitID = kitNames.count
+                            }) {
+                                UnevenRoundedRectangle(topLeadingRadius: 20, bottomLeadingRadius: 20, bottomTrailingRadius: 0, topTrailingRadius: 0)
+                                    .frame(width: buttonFrame + 10, height: 45)
+                                    .foregroundStyle(Color.gray.opacity(0.0001))
                                     .overlay() {
-                                        Image(systemName: "trash")
+                                        Image(systemName: "plus.app")
                                             .font(.system(size: 20))
-                                            .foregroundStyle(isEditingKits ? Color.gray.opacity(0.6) : Color.white)
+                                            .foregroundStyle(isDeletingKits || isEditingKits ? Color.gray.opacity(0.6) : Color.white)
+                                            .offset(x: -0.5*(buttonFrame-40))
                                     }
-                            } else {
-                                Circle()
-                                    .frame(width: 50, height: 45)
-                                    .foregroundStyle(Color.gray.opacity(0.00001))
-                                    .overlay() {
-                                        Image(systemName: "trash.slash")
-                                            .font(.system(size: 20))
-                                            .foregroundStyle(Color.blue)
+                            }.frame(width: buttonFrame + 10, height: 45, alignment: .leading)
+                                .onHover { hover in
+                                    if hover {
+                                        hoveringOver = "B1"
+                                    } else {
+                                        hoveringOver = ""
                                     }
+                                }
+                                .background() {
+                                    if hoveringOver == "B1" {
+                                        Capsule()
+                                            .frame(width: buttonFrame, height: 35)
+                                            .foregroundStyle(.ultraThinMaterial)
+                                            .opacity(buttonFrame - 99)
+                                    }
+                                }
+                                .overlay() {
+                                    Text("Add kit")
+                                        .frame(width: buttonFrame)
+                                        .opacity((buttonFrame-40)/60)
+                                        .font(.system(size: 15))
+                                        .allowsHitTesting(false)
+                                        .padding(.leading, 25)
+                                }
+                            Rectangle()
+                                .frame(width: 1, height: 20)
+                                .opacity(0.4)
+                            Button(action: {
+                                if !isDeletingKits {
+                                    isEditingKits.toggle()
+                                }
+                            }) {
+                                if !isEditingKits {
+                                    Rectangle()
+                                        .frame(width: buttonFrame, height: 45)
+                                        .foregroundStyle(Color.gray.opacity(0.0001))
+                                        .overlay() {
+                                            Image(systemName: "pencil")
+                                                .font(.system(size: 20))
+                                                .foregroundStyle(isDeletingKits ? Color.gray.opacity(0.6) : Color.white)
+                                                .offset(x: -0.45*(buttonFrame-40))
+                                        }
+                                } else {
+                                    Rectangle()
+                                        .frame(width: buttonFrame, height: 45)
+                                        .foregroundStyle(Color.gray.opacity(0.0001))
+                                        .overlay() {
+                                            Image(systemName: "pencil.slash")
+                                                .font(.system(size: 20))
+                                                .foregroundStyle(Color.blue)
+                                                .offset(x: -0.45*(buttonFrame-40))
+                                        }
+                                }
+                            }.frame(width: buttonFrame, height: 45, alignment: .leading)
+                                .onHover { hover in
+                                    if hover {
+                                        hoveringOver = "B2"
+                                    } else {
+                                        hoveringOver = ""
+                                    }
+                                }
+                                .background() {
+                                    if hoveringOver == "B2" {
+                                        Capsule()
+                                            .frame(width: buttonFrame - 10, height: 35)
+                                            .foregroundStyle(.ultraThinMaterial)
+                                            .opacity(buttonFrame - 99)
+                                    }
+                                }
+                                .overlay() {
+                                    Text(isEditingKits ? "Cancle" : "Edit")
+                                        .frame(width: buttonFrame)
+                                        .opacity((buttonFrame-40)/60)
+                                        .font(.system(size: 15))
+                                        .allowsHitTesting(false)
+                                        .padding(.leading, 25)
+                                }
+                            Rectangle()
+                                .frame(width: 1, height: 20)
+                                .opacity(0.4)
+                            Button(action: {
+                                if !isEditingKits {
+                                    isDeletingKits.toggle()
+                                }
+                            }) {
+                                if !isDeletingKits {
+                                    UnevenRoundedRectangle(topLeadingRadius: 0, bottomLeadingRadius: 0, bottomTrailingRadius: 20, topTrailingRadius: 20)
+                                        .frame(width: buttonFrame + 10, height: 45, alignment: .leading)
+                                        .foregroundStyle(Color.gray.opacity(0.0001))
+                                        .overlay() {
+                                            Image(systemName: "trash")
+                                                .font(.system(size: 20))
+                                                .foregroundStyle(isEditingKits ? Color.gray.opacity(0.6) : Color.white)
+                                                .offset(x: -0.5*(buttonFrame-40))
+                                        }
+                                    
+                                } else {
+                                    UnevenRoundedRectangle(topLeadingRadius: 0, bottomLeadingRadius: 0, bottomTrailingRadius: 20, topTrailingRadius: 20)
+                                        .frame(width: buttonFrame + 10, height: 45)
+                                        .foregroundStyle(Color.gray.opacity(0.0001))
+                                        .overlay() {
+                                            Image(systemName: "trash.slash")
+                                                .font(.system(size: 20))
+                                                .foregroundStyle(Color.blue)
+                                                .offset(x: -0.5*(buttonFrame-40))
+                                        }
+                                    
+                                }
+                            }.frame(width: buttonFrame + 10, height: 45, alignment: .leading)
+                                .onHover { hover in
+                                    if hover {
+                                        hoveringOver = "B3"
+                                    } else {
+                                        hoveringOver = ""
+                                    }
+                                }
+                                .background() {
+                                    if hoveringOver == "B3" {
+                                        Capsule()
+                                            .frame(width: buttonFrame, height: 35)
+                                            .foregroundStyle(.ultraThinMaterial)
+                                            .opacity(buttonFrame - 99)
+                                    }
+                                }
+                                .overlay() {
+                                    Text(isDeletingKits ? "Cancel" : "Delete")
+                                    //.frame(width: buttonFrame)
+                                        .opacity((buttonFrame-40)/60)
+                                        .font(.system(size: 15))
+                                        .allowsHitTesting(false)
+                                        .padding(.leading, 25)
+                                }
+                            
+                        }.buttonStyle(.plain)
+                            .glassEffect(.regular, in: Capsule())
+                            .onHover { hover in
+                                if hover {
+                                    withAnimation(.easeOut(duration: 0.3)) {
+                                        buttonFrame = 100
+                                    }
+                                } else {
+                                    Task {
+                                        try? await Task.sleep(nanoseconds: 300_000_000)
+                                        if hoveringOver == "" {
+                                            withAnimation(.easeInOut(duration: 0.25)) {
+                                                buttonFrame = 40
+                                            }
+                                        }
+                                    }
+                                }
                             }
-                        }.clipShape(Circle())
-                    }.buttonStyle(.plain)
-                        .glassEffect(.regular, in: Capsule())
-                        .padding(.trailing, 20)
-                }.padding(.bottom, 20)
+                            .padding(.trailing, (buttonFrame-40)/3)
+                        
+                    }
+                    
+                }
             }
-            
         }.toolbar {
             ToolbarItem(placement: .principal) {
                 Text("Main menu")
