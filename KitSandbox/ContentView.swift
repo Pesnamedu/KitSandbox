@@ -674,14 +674,14 @@ struct ContentView: View {
                             .glassEffect(.regular, in: Capsule())
                             .onHover { hover in
                                 if hover {
-                                    withAnimation(.easeOut(duration: 0.3)) {
+                                    withAnimation(.spring(response: 0.4, dampingFraction: 0.7, blendDuration: 0)) {
                                         buttonFrame = 100
                                     }
                                 } else {
                                     Task {
                                         try? await Task.sleep(nanoseconds: 300_000_000)
                                         if hoveringOver == "" {
-                                            withAnimation(.easeInOut(duration: 0.25)) {
+                                            withAnimation(.spring(response: 0.4, dampingFraction: 0.5, blendDuration: 0)) {
                                                 buttonFrame = 40
                                             }
                                         }
