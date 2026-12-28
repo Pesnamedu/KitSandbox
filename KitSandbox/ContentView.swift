@@ -64,7 +64,6 @@ struct ContentView: View {
             case "deletingKit": deletingKitView
             default: debugTestView
             }
-            Text("Hovering: \(hoveringOver)")
             GeometryReader { geometry in
                 ZStack {
                     Text("X \(winX); Y \(winY)")
@@ -752,7 +751,12 @@ struct ContentView: View {
                     print("Range: 0.0 ... \(range.upperBound)")
                     //range = 0.0...Double(songsDurations[songsDurations.count - 1])
                 }
-            ValueSlider(value: $currentTime, in: 0.0...songsDurations[0])
+            ValueSlider(value: $currentTime,
+                        in: 0.0...songsDurations[0],
+                        onEditingChanged: { editing in
+                            isEditing = editing
+                            player?.currentTime = TimeInterval(currentTime)
+                        })
                 .frame(width: 760, height: 40)
                 .valueSliderStyle(
                     HorizontalValueSliderStyle(
@@ -776,6 +780,8 @@ struct ContentView: View {
                         
                     )
                 )
+                
+                
             Group {
                 if isPlaying == false {
                     Button(action: {
