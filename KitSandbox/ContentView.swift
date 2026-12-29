@@ -6,13 +6,13 @@ import UniformTypeIdentifiers
 public import Combine
 
 struct trimKey: Hashable, Codable {
-    let id: Int
-    let kitPart: String
+    var id: Int
+    var kitPart: String
 }
 
 struct trimValues: Codable {
-    let startTrim: Float
-    let endTrim: Float
+    var startTrim: Float
+    var endTrim: Float
 }
 
 struct ContentView: View {
@@ -68,12 +68,12 @@ struct ContentView: View {
                 ZStack {
                     Text("X \(winX); Y \(winY)")
                         .font(.system(size: 8, weight: .regular, design: .monospaced))
-                }
-                .onChange(of: geometry.size) { _, newValue in
+                }.frame(maxWidth: .infinity, maxHeight: .infinity)
+                .onGeometryChange(for: CGSize.self) { proxy in
+                    proxy.size
+                } action: { newValue in
                     winX = Double(newValue.width)
                     winY = Double(newValue.height)
-                    
-                    //print("X\(winX) Y\(winY)")
                 }
             }
         }.frame(minWidth: minAppWidth, maxWidth: 10000, minHeight: minAppHeight, maxHeight: 10000)
@@ -90,6 +90,7 @@ struct ContentView: View {
         }
     }
     @State private var isChoosingToEdit: Bool = false //runing out of ideas for variable names
+    @State private var isChoosingToDelete: Bool = false
     //MARK: Debug test
     @State private var isLoading: Bool = false
     var debugTestView: some View {
@@ -124,41 +125,52 @@ struct ContentView: View {
                                 }
                             }
                         }) {
-                            if !isLoading {
-                                Circle()
-                                    .frame(width: 50, height: 45)
-                                    .foregroundStyle(Color.gray.opacity(0.00001))
-                                    .overlay() {
-                                        if !isChoosingToEdit {
-                                            Image(systemName: "pencil")
-                                                .font(.system(size: 20))
-                                                .foregroundStyle(isDeletingKits ? Color.gray.opacity(0.6) : Color.white)
-                                        } else {
-                                            Image(systemName: "pencil.slash")
-                                                .font(.system(size: 20))
-                                                .foregroundStyle(isDeletingKits ? Color.gray.opacity(0.6) : Color.white)
-                                        }
-                                    }
-                            } else {
-                                ProgressView()
-                                    .frame(width: 40, height: 40)
-                            }
-                        }.clipShape(Circle())
-                        Button(action: {
-                            
-                        }) {
-                            Circle()
-                                .frame(width: 50, height: 45)
-                                .foregroundStyle(Color.gray.opacity(0.00001))
+                            Capsule()
+                                .frame(width: buttonFrame+10, height: 45, alignment: .leading)
+                                .foregroundStyle(Color.gray.opacity(0.0001))
                                 .overlay() {
-                                    Image(systemName: "trash")
-                                        .font(.system(size: 20))
-                                        .foregroundStyle(isEditingKits ? Color.gray.opacity(0.6) : Color.white)
+                                    if !isLoading {
+                                        Image(systemName: isChoosingToEdit ? "pencil.slash" : "pencil")
+                                            .font(.system(size: 20))
+                                            .foregroundStyle(isChoosingToDelete ? Color.gray.opacity(0.6) : Color.white)
+                                            .offset(x: -0.5*(buttonFrame-40))
+                                    } else {
+                                        ProgressView()
+                                            .offset(x: -0.5*(buttonFrame-40))
+                                    }
                                 }
-                        }.clipShape(Circle())
+                                .background() {
+                                    if hoveringOver == "editKitParts" {
+                                        Capsule()
+                                            .frame(width: buttonFrame, height: 35)
+                                            .foregroundStyle(.ultraThinMaterial)
+                                    }
+                                }
+                        }
+                        
                     }.buttonStyle(.plain)
+                        //.frame(width: buttonFrame, height: 45)
                         .glassEffect(.regular, in: Capsule())
                         .padding(.trailing, 20)
+                        .overlay() {
+                            Text(isLoading ? "Loading..." : "Edit parts")
+                                .font(.system(size: 15))
+                                .opacity((buttonFrame-100)/40)
+                                .allowsHitTesting(false)
+                        }
+                        .onHover() { hover in
+                            if hover {
+                                hoveringOver = "editKitParts"
+                                withAnimation(.spring(response: 0.4, dampingFraction: 0.7, blendDuration: 0)) {
+                                    buttonFrame = 140
+                                }
+                            } else {
+                                hoveringOver = ""
+                                withAnimation(.spring(response: 0.4, dampingFraction: 0.5, blendDuration: 0)) {
+                                    buttonFrame = 40
+                                }
+                            }
+                        }
                 }.padding(.bottom, 20)
             }
            
@@ -229,37 +241,7 @@ struct ContentView: View {
                             .foregroundStyle(Color.black.opacity(0.00001))
                         
                         ForEach(0...13, id: \.self) { index in
-                            ZStack {
-                                VStack(spacing: 3) {
-                                    Text(kitPartsNames[index]).padding(.leading, 50)
-                                        .padding(.top, 6)
-                                    //Spacer()
-                                    audioControls(url: kitSongURLs[kitID], start: kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.startTrim ?? -1, end: kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.endTrim ?? -1, playID: index, isTrimming: false)
-                                    //.padding(.trailing, 160)
-                                        .frame(height: 30)
-                                    
-                                }.frame(width: 350, height: 60)
-                                    .background(.ultraThinMaterial)
-                                    .clipShape(RoundedRectangle(cornerRadius: 18))
-                                if isChoosingToEdit {
-                                    editKitPartButton(index: index)
-                                }
-                            }
-                        }
-                        Rectangle()
-                            .frame(width: 300, height: 20)
-                            .foregroundStyle(Color.black.opacity(0.00001))
-                    }
-                }
-            } else {
-                HStack(spacing: 0) {
-                    ScrollView {
-                        VStack {
-                            Rectangle()
-                                .frame(width: 400, height: 20)
-                                .foregroundStyle(Color.black.opacity(0.00001))
-                            
-                            ForEach(0...6, id: \.self) { index in
+                            if kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.endTrim != 0 && kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.startTrim != 0 {
                                 ZStack {
                                     VStack(spacing: 3) {
                                         Text(kitPartsNames[index]).padding(.leading, 50)
@@ -273,43 +255,86 @@ struct ContentView: View {
                                         .background(.ultraThinMaterial)
                                         .clipShape(RoundedRectangle(cornerRadius: 18))
                                     if isChoosingToEdit {
-                                        editKitPartButton(index: index)
+                                        HStack(spacing: 5) {
+                                            editKitPartButton(index: index)
+                                            deleteKitPartButton(index: index)
+                                        }.padding(.leading, 275)
+                                            .padding(.bottom, 20)
+                                    }
+                                    if isChoosingToDelete {
+                                        
                                     }
                                 }
                             }
-                            Rectangle()
-                                .frame(width: 300, height: 20)
-                                .foregroundStyle(Color.black.opacity(0.00001))
                         }
+                        Rectangle()
+                            .frame(width: 300, height: 20)
+                            .foregroundStyle(Color.black.opacity(0.00001))
                     }
+                }
+            } else {
+                HStack(spacing: 0) {
                     ScrollView {
-                        VStack {
+                        let columns = [GridItem(.flexible(minimum: 350, maximum: 400)), GridItem(.flexible(minimum: 350, maximum: 400))]
+                        LazyVGrid(columns: columns) {
+                            
+                            Rectangle()
+                                .frame(width: 400, height: 20)
+                                .foregroundStyle(Color.black.opacity(0.00001))
                             Rectangle()
                                 .frame(width: 400, height: 20)
                                 .foregroundStyle(Color.black.opacity(0.00001))
                             
-                            ForEach(7...13, id: \.self) { index in
-                                ZStack {
-                                    VStack(spacing: 3) {
-                                        Text(kitPartsNames[index]).padding(.leading, 50)
-                                            .padding(.top, 6)
-                                        //Spacer()
-                                        audioControls(url: kitSongURLs[kitID], start: kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.startTrim ?? -1, end: kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.endTrim ?? -1, playID: index, isTrimming: false)
-                                        //.padding(.trailing, 160)
-                                            .frame(height: 30)
-                                    }.frame(width: 350, height: 60)
-                                        .background(.ultraThinMaterial)
-                                        .clipShape(RoundedRectangle(cornerRadius: 18))
-                                    if isChoosingToEdit {
-                                        editKitPartButton(index: index)
+                            ForEach(0...13, id: \.self) { index in
+                                if kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.endTrim != 0 && kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.startTrim != 0 {
+                                    ZStack {
+                                        VStack(spacing: 3) {
+                                            Text(kitPartsNames[index]).padding(.leading, 50)
+                                                .padding(.top, 6)
+                                            //Spacer()
+                                            audioControls(url: kitSongURLs[kitID], start: kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.startTrim ?? -1, end: kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.endTrim ?? -1, playID: index, isTrimming: false)
+                                            //.padding(.trailing, 160)
+                                                .frame(height: 30)
+                                            
+                                        }.frame(width: 350, height: 60)
+                                            .background(.ultraThinMaterial)
+                                            .clipShape(RoundedRectangle(cornerRadius: 18))
+                                        if isChoosingToEdit {
+                                            HStack(spacing: 5) {
+                                                editKitPartButton(index: index)
+                                                deleteKitPartButton(index: index)
+                                            }.padding(.leading, 275)
+                                                .padding(.bottom, 20)
+                                        }
+                                        if isChoosingToDelete {
+                                            
+                                        }
                                     }
                                 }
                             }
-                            Rectangle()
-                                .frame(width: 300, height: 20)
-                                .foregroundStyle(Color.black.opacity(0.00001))
+                            if isChoosingToEdit {
+                                Button(action: {
+                                    if !isLoading {
+                                        STATE = "newTrim"
+                                    }
+                                }) {
+                                    if !isLoading {
+                                        Image(systemName: "plus.app")
+                                            .font(.system(size: 30))
+                                            .frame(width: 350, height: 60)
+                                            .background(.ultraThinMaterial)
+                                            .clipShape(RoundedRectangle(cornerRadius: 18))
+                                    } else {
+                                        ProgressView()
+                                            .frame(width: 350, height: 60)
+                                            .background(.ultraThinMaterial)
+                                            .clipShape(RoundedRectangle(cornerRadius: 18))
+                                    }
+                                }.buttonStyle(.plain)
+                            }
                         }
                     }
+                    
                 }
             }
         }
@@ -357,24 +382,43 @@ struct ContentView: View {
                         //STATE = "trim"
                     }
                 }) {
-                    if !isLoading {
-                        Image(systemName: "pencil")
-                            .font(.system(size: 15))
-                            .frame(width: 30, height: 30)
-                            .background {
-                                Circle()
-                                    .frame(width: 30, height: 30)
-                                    .foregroundStyle(Color.white.opacity(0.0001))
-                            }
-                    } else {
-                        ProgressView()
-                            .frame(width: 0, height: 0)
-                    }
+                    //if !isLoading {
+                    Image(systemName: "pencil")
+                        .font(.system(size: 15))
+                        .frame(width: 30, height: 30)
+                        .background {
+                            Circle()
+                                .frame(width: 30, height: 30)
+                                .foregroundStyle(Color.white.opacity(0.0001))
+                        }
+                    //} else {
+                    //    ProgressView()
+                    //        .frame(width: 0, height: 0)
+                    //}
                 }.buttonStyle(.plain)
                     .glassEffect(.regular, in: Circle())
-                    .padding(.leading, 310)
-                    .padding(.bottom, 20)
+                    .opacity(isLoading ? 0.4 : 1)
+                    
             }
+        }
+    }
+    func deleteKitPartButton(index: Int) -> some View {
+        ZStack {
+            Button(action: {
+                kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.startTrim = 0.0
+                kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.endTrim = 0.0
+            }) {
+                Image(systemName: "trash")
+                    .font(.system(size: 15))
+                    .frame(width: 30, height: 30)
+                    .background {
+                        Circle()
+                            .frame(width: 30, height: 30)
+                            .foregroundStyle(Color.white.opacity(0.0001))
+                    }
+            }.buttonStyle(.plain)
+                .glassEffect(.regular, in: Circle())
+                .opacity(isLoading ? 0.4 : 1)
         }
     }
     
@@ -1516,7 +1560,7 @@ struct ContentView: View {
         .toolbar() {
             ToolbarItem(placement: .principal) {
                 HStack {
-                    Image(systemName: "pencil")
+                    Image(systemName: "trash")
                         .font(.system(size: 25))
                     Text("Deleting \(kitNames[kitID])")
                         .font(.system(size: 25, weight: .bold, design: .default))
