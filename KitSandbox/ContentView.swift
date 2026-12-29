@@ -62,12 +62,14 @@ struct ContentView: View {
             case "trim": trimSongView
             case "editingKit": editingKitView
             case "deletingKit": deletingKitView
+            case "addTrim": addTrimView
             default: debugTestView
             }
             GeometryReader { geometry in
                 ZStack {
                     Text("X \(winX); Y \(winY)")
                         .font(.system(size: 8, weight: .regular, design: .monospaced))
+                        .opacity(0)
                 }.frame(maxWidth: .infinity, maxHeight: .infinity)
                 .onGeometryChange(for: CGSize.self) { proxy in
                     proxy.size
@@ -315,7 +317,7 @@ struct ContentView: View {
                             if isChoosingToEdit {
                                 Button(action: {
                                     if !isLoading {
-                                        STATE = "newTrim"
+                                        STATE = "addTrim"
                                     }
                                 }) {
                                     if !isLoading {
@@ -598,6 +600,7 @@ struct ContentView: View {
                                 }
                                 .overlay() {
                                     Text("Add kit")
+                                        .foregroundStyle(isEditingKits || isDeletingKits ? Color.gray : Color.white)
                                         .frame(width: buttonFrame)
                                         .opacity((buttonFrame-40)/60)
                                         .font(.system(size: 15))
@@ -651,6 +654,7 @@ struct ContentView: View {
                                 }
                                 .overlay() {
                                     Text(isEditingKits ? "Cancle" : "Edit")
+                                        .foregroundStyle(isDeletingKits ? Color.gray : Color.white)
                                         .frame(width: buttonFrame)
                                         .opacity((buttonFrame-40)/60)
                                         .font(.system(size: 15))
@@ -706,6 +710,7 @@ struct ContentView: View {
                                 }
                                 .overlay() {
                                     Text(isDeletingKits ? "Cancel" : "Delete")
+                                        .foregroundStyle(isEditingKits ? Color.gray : Color.white)
                                     //.frame(width: buttonFrame)
                                         .opacity((buttonFrame-40)/60)
                                         .font(.system(size: 15))
@@ -1078,6 +1083,7 @@ struct ContentView: View {
             
             TextField("Kit name", text: $songName)
                 .frame(width: 150)
+                .multilineTextAlignment(.center)
             if songURL == URL(fileURLWithPath: "") {
                 Button("Select song...") {
                     print(songURL)
@@ -1132,6 +1138,10 @@ struct ContentView: View {
                             print("error making waveform")
                         }
                         
+                        
+                        songName = ""
+                        songURL = URL(fileURLWithPath: "")
+                        imageURL = URL(fileURLWithPath: "")
                     }.buttonStyle(.glassProminent)
                         .padding(.bottom, 20)
                 }
@@ -1173,6 +1183,21 @@ struct ContentView: View {
                 Text("Pick a song to start")
                     .font(.system(size: 25, weight: .bold, design: .default))
             }.sharedBackgroundVisibility(.hidden)
+            
+            ToolbarItem(placement: .navigation) {
+                Button(action: {
+                    player?.pause()
+                    isPlaying = false
+                    loadedWaveForm = false
+                    songName = ""
+                    songURL = URL(fileURLWithPath: "")
+                    imageURL = URL(fileURLWithPath: "")
+                    STATE = "main"
+                }) {
+                    Image(systemName: "house.fill")
+                }
+            }
+
         }
     }
     func loadImage(from url: URL?) -> NSImage? {
@@ -1369,26 +1394,94 @@ struct ContentView: View {
         }
     }
     
-    var addTrim: some View {
+    //MARK: Add trim
+    @State private var customKitPartName: String = ""
+    @State private var listIndexes: [Int] = []
+    var addTrimView: some View {
         ZStack {
             VStack {
-                ForEach(0..<kitPartsNames.count, id: \.self) { index in
-                    Text(kitPartsNames[index])
-                        .background() {
-                            Capsule()
-                                .foregroundStyle(Color.gray.opacity(Int(hoveringOver) ?? 999 == index ? 0.2 : 0.0))
+                Text("Pick a part name:")
+                    .font(.title)
+                    .foregroundStyle(Color.white)
+                VStack(alignment: .center, spacing: 3) {
+                    ForEach(0..<kitPartsNames.count, id: \.self) { index in
+                        if let values = kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])] {
+                            if values.endTrim == 0.0 {
+                                Button( action: {
+                                    isTextFieldFocused = false
+                                    customKitPartName = kitPartsNames[index]
+                                }) {
+                                    ZStack {
+                                        UnevenRoundedRectangle(topLeadingRadius: index == listIndexes.min() ? 20 : 2, bottomLeadingRadius: index == kitPartsNames.count-1 ? 20 : 0, bottomTrailingRadius: index == kitPartsNames.count-1 ? 20 : 0, topTrailingRadius:  index == listIndexes.min() ? 20 : 2)
+                                            .foregroundStyle(Color.gray.opacity(Int(hoveringOver) ?? 999 == index ? 0.2 : 0.1))
+                                            .frame(width: 350, height: 30)
+                                        Text(kitPartsNames[index])
+                                            .font(.system(size: 20))
+                                            .frame(height: 30)
+                                            .background() {
+                                                
+                                            }.allowsHitTesting(true)
+                                    }
+                                    
+                                }.buttonStyle(.plain)
+                                    .onHover() { hover in
+                                        if hover {
+                                            hoveringOver = String(index)
+                                        } else {
+                                            hoveringOver = ""
+                                        }
+                                    }
+                                    .onAppear() {
+                                        listIndexes.append(index)
+                                        isTextFieldFocused = false
+                                    }
+                            }
                         }
-                        .onHover() { hover in
-                            hoveringOver = String(index)
-                        }
+                    }
+                }.background() {
+                    RoundedRectangle(cornerRadius: 25)
+                        .foregroundStyle(.ultraThinMaterial)
+                        .frame(width: 360, height: CGFloat(kitPartsNames.count*10))
                 }
+                Text("Or make your own:")
+                    .font(.title)
+                    .foregroundStyle(Color.white)
+                    .padding(.top, 50)
+                TextField("Name", text: $customKitPartName)
+                    .focused($isTextFieldFocused)
+                    .frame(width: 350)
+                    .font(.system(size: 20))
+                    .multilineTextAlignment(.center)
+                    .onSubmit {
+                        isTextFieldFocused = false
+                    }
+                Spacer()
+            }.padding(.top, 50)
+            VStack {
+                Spacer()
+                Text("Name: \"\(customKitPartName)\"")
+                    .font(.system(size: 20))
+                    .padding(.bottom, 20)
+                Button(action: {
+                    
+                }) {
+                    Text("Continue")
+                        .font(.system(size: 20))
+                        .frame(width: 100, height: 35)
+                        .foregroundStyle(customKitPartName != "" ? Color.white : Color.gray)
+                        .clipShape(Capsule())
+                }.buttonStyle(.plain)
+                        .glassEffect(.regular, in: Capsule())
+                        .padding(.bottom, 50)
             }
+            
         }.toolbar {
             ToolbarItem(placement: .principal) {
                 Text("Choose name")
                     .font(.system(size: 25, weight: .bold, design: .default))
             }.sharedBackgroundVisibility(.hidden)
         }
+
     }
      
     //MARK: Editing Kit Cover
