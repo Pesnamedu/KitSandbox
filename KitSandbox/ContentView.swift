@@ -1368,13 +1368,29 @@ struct ContentView: View {
             }.sharedBackgroundVisibility(.hidden)
         }
     }
-    /*
-    var trimEdit: some View {
+    
+    var addTrim: some View {
         ZStack {
-            
+            VStack {
+                ForEach(0..<kitPartsNames.count, id: \.self) { index in
+                    Text(kitPartsNames[index])
+                        .background() {
+                            Capsule()
+                                .foregroundStyle(Color.gray.opacity(Int(hoveringOver) ?? 999 == index ? 0.2 : 0.0))
+                        }
+                        .onHover() { hover in
+                            hoveringOver = String(index)
+                        }
+                }
+            }
+        }.toolbar {
+            ToolbarItem(placement: .principal) {
+                Text("Choose name")
+                    .font(.system(size: 25, weight: .bold, design: .default))
+            }.sharedBackgroundVisibility(.hidden)
         }
     }
-     */
+     
     //MARK: Editing Kit Cover
     
     var editingKitView: some View {
