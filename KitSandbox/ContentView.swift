@@ -243,7 +243,7 @@ struct ContentView: View {
                             .foregroundStyle(Color.black.opacity(0.00001))
                         
                         ForEach(0...13, id: \.self) { index in
-                            if kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.endTrim != 0 && kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.startTrim != 0 {
+                            if kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.endTrim != 0 {
                                 ZStack {
                                     VStack(spacing: 3) {
                                         Text(kitPartsNames[index]).padding(.leading, 50)
@@ -288,7 +288,7 @@ struct ContentView: View {
                                 .foregroundStyle(Color.black.opacity(0.00001))
                             
                             ForEach(0...13, id: \.self) { index in
-                                if kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.endTrim != 0 && kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.startTrim != 0 {
+                                if kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.endTrim != 0 {
                                     ZStack {
                                         VStack(spacing: 3) {
                                             Text(kitPartsNames[index]).padding(.leading, 50)
@@ -425,7 +425,7 @@ struct ContentView: View {
     }
     
     //MARK: Main menu
-    @State private var range = 0.0...25.0
+    @State private var range = 0.0...1
     @State private var kitID: Int = 0
     @State private var isDeletingKits: Bool = false
     @State private var isEditingKits: Bool = false
@@ -742,7 +742,15 @@ struct ContentView: View {
                     
                 }
             }
-        }.toolbar {
+        }.onAppear() {
+            player?.pause()
+            isPlaying = false
+            loadedWaveForm = false
+            songName = ""
+            songURL = URL(fileURLWithPath: "")
+            imageURL = URL(fileURLWithPath: "")
+        }
+        .toolbar {
             ToolbarItem(placement: .principal) {
                 Text("Main menu")
                     .font(.system(size: 25, weight: .bold, design: .default))
@@ -1015,6 +1023,9 @@ struct ContentView: View {
                     }
                     .focused($isTextFieldFocused)
                     .onSubmit {
+                        if Float(startTrim)! > songsDurations[0] {
+                            startTrim = String(songsDurations[0])
+                        }
                         isTextFieldFocused = false
                         print("Submited \(startTrim)")
                         print("\(Double(startTrim)!) <> \(range.upperBound)")
@@ -1036,6 +1047,9 @@ struct ContentView: View {
                     }
                     .focused($isTextFieldFocused)
                     .onSubmit {
+                        if Float(endTrim)! > songsDurations[0] {
+                            endTrim = String(songsDurations[0])
+                        }
                         isTextFieldFocused = false
                         if range.lowerBound*Double(songsDurations[0]) <= Double(endTrim)! {
                             range = range.lowerBound...(Double(endTrim)!/Double(songsDurations[0]))
@@ -1121,7 +1135,7 @@ struct ContentView: View {
                             do {
                                 player = try AVAudioPlayer(contentsOf: songURL)
                                 print("Setting range to 0.0 ... \(Double(player?.duration ?? 0.67))")
-                                range = 0.0...Double(player?.duration ?? 0.67)
+                                range = 0.0...1
                                 songsDurations.append(Float(player?.duration ?? 0.67))
                                 print(player?.duration ?? "Err loading duration")
                             } catch {
@@ -1137,11 +1151,7 @@ struct ContentView: View {
                         } catch {
                             print("error making waveform")
                         }
-                        
-                        
-                        songName = ""
-                        songURL = URL(fileURLWithPath: "")
-                        imageURL = URL(fileURLWithPath: "")
+
                     }.buttonStyle(.glassProminent)
                         .padding(.bottom, 20)
                 }
@@ -1386,7 +1396,12 @@ struct ContentView: View {
                     .glassEffect(.regular, in: Capsule())
                     .padding(.top, 200)
             }
-        }.toolbar {
+        }.onAppear() {
+            songName = ""
+            songURL = URL(fileURLWithPath: "")
+            imageURL = URL(fileURLWithPath: "")
+        }
+        .toolbar {
             ToolbarItem(placement: .principal) {
                 Text("Trim song")
                     .font(.system(size: 25, weight: .bold, design: .default))
