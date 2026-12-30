@@ -1560,7 +1560,7 @@ struct ContentView: View {
                     .offset(y: -150)
                 Button(action: {
                     player?.stop()
-                    kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[partNumber])] = trimValues(startTrim: previewStart, endTrim: previewEnd)
+                    kitsTrimms[trimKey(id: kitID, kitPart: customKitPartName)] = trimValues(startTrim: previewStart, endTrim: previewEnd)
                     STATE = "main"
                 }) {
                     Text("Continue")
