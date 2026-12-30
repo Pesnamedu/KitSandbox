@@ -781,60 +781,74 @@ struct ContentView: View {
         VStack {
             Text("Drag to reorder parts")
                 .font(.title)
-            List {
-                ForEach(0..<orderedKitPartsNames.count, id: \.self) { index in
-                    
-                    ZStack {
-                        UnevenRoundedRectangle(topLeadingRadius: index == listIndexes.min() ? 20 : 2, bottomLeadingRadius: index == listIndexes.max() ? 20 : 0, bottomTrailingRadius: index == listIndexes.max() ? 20 : 0, topTrailingRadius: index == listIndexes.min() ? 20 : 2)
-                            .foregroundStyle(Color.gray.opacity(Int(hoveringOver) ?? 999 == index ? 0.2 : 0.1))
-                            .frame(width: 350, height: 30)
-                        Text(orderedKitPartsNames[index])
-                            .font(.system(size: 20))
-                            .frame(height: 30)
-                        HStack {
-                            Button(action: {
+                .padding(.top, 20)
+            ZStack {
+                /*
+                VStack {
+                    RoundedRectangle(cornerRadius: 26)
+                        .foregroundStyle(.ultraThinMaterial)
+                        .frame(width: 366, height: CGFloat(orderedKitPartsNames.count*33)+11.5, alignment: .top)
+                        .padding(.top, 14)
+                        .padding(.leading, 2)
+                    Spacer()
+                }
+                 */
+                List {
+                    ForEach(0..<orderedKitPartsNames.count, id: \.self) { index in
+                        ZStack {
+                            UnevenRoundedRectangle(topLeadingRadius: orderedKitPartsNames[index] == orderedKitPartsNames.first ? 20 : 2, bottomLeadingRadius: orderedKitPartsNames[index] == orderedKitPartsNames.last ? 20 : 0, bottomTrailingRadius: orderedKitPartsNames[index] == orderedKitPartsNames.last ? 20 : 0, topTrailingRadius: orderedKitPartsNames[index] == orderedKitPartsNames.first ? 20 : 2)
+                                .foregroundStyle(Int(hoveringOver) ?? 999 == index ? .ultraThickMaterial : .ultraThinMaterial)
+                                .frame(width: 350, height: 30)
+                            Text(orderedKitPartsNames[index])
+                                .font(.system(size: 20))
+                                .frame(height: 30)
+                            HStack {
+                                Button(action: {
+                                    orderedKitPartsNames.remove(at: index)
+                                }) {
+                                    Circle()
+                                        .frame(width: 20)
+                                        .foregroundStyle(Color.red.opacity(Int(hoveringOver) ?? 999 == index ? 0.9 : 0))
+                                        .overlay() {
+                                            Image(systemName: "minus")
+                                                .opacity(Int(hoveringOver) ?? 999 == index ? 0.9 : 0)
+                                        }
+                                }.buttonStyle(.plain)
+                                    .padding(.leading, 5)
                                 
-                            }) {
-                                Circle()
-                                    .frame(width: 20)
-                                    .foregroundStyle(Color.red.opacity(Int(hoveringOver) ?? 999 == index ? 0.9 : 0))
-                                    .overlay() {
-                                        Image(systemName: "minus")
-                                            .opacity(Int(hoveringOver) ?? 999 == index ? 0.9 : 0)
-                                    }
-                            }.buttonStyle(.plain)
-                                .padding(.leading, 5)
-                            
-                            Spacer()
-                            
-                            Image(systemName: "line.3.horizontal")
-                                .padding(.trailing, 10)
-                                .foregroundStyle(Color.white.opacity(Int(hoveringOver) ?? 999 == index ? 0.6 : 0))
+                                Spacer()
+                                
+                                Image(systemName: "line.3.horizontal")
+                                    .padding(.trailing, 10)
+                                    .foregroundStyle(Color.white.opacity(Int(hoveringOver) ?? 999 == index ? 0.6 : 0))
+                            }
+                        }
+                        
+                        .onHover() { hover in
+                            if hover {
+                                hoveringOver = String(index)
+                            } else {
+                                hoveringOver = ""
+                            }
+                        }
+                        .onAppear() {
+                            listIndexes.append(index)
+                            isTextFieldFocused = false
                         }
                     }
-                    
-                    .onHover() { hover in
-                        if hover {
-                            hoveringOver = String(index)
-                        } else {
-                            hoveringOver = ""
-                        }
+                    .onMove { source, destination in
+                        orderedKitPartsNames.move(fromOffsets: source, toOffset: destination)
                     }
-                    .onAppear() {
-                        listIndexes.append(index)
-                        isTextFieldFocused = false
-                    }
-                }
-                .onMove { source, destination in
-                    orderedKitPartsNames.move(fromOffsets: source, toOffset: destination)
-                }
-                .listRowSeparator(.hidden)
-                .listRowInsets(
-                    EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0)
-                )
-            }.listStyle(.plain)
-                .environment(\.defaultMinListRowHeight, 30)
-                .frame(maxWidth: 360, maxHeight: 560)
+                    .listRowSeparator(.hidden)
+                    .listRowInsets(
+                        EdgeInsets(top: 0, leading: 0, bottom: 3, trailing: 0)
+                    )
+                }.listStyle(.plain)
+                    .scrollContentBackground(.hidden)
+                    .environment(\.defaultMinListRowHeight, 33)
+                    .frame(maxWidth: 370)//, maxHeight: 560)
+            }
+            //Spacer()
             TextField("Name", text: $newPartName)
                 .focused($isTextFieldFocused)
                 .frame(width: 350)
@@ -846,6 +860,22 @@ struct ContentView: View {
                     orderedKitPartsNames.append(newPartName)
                 }
                 .padding(.bottom, 20)
+            Button(action: {
+                STATE = "trim"
+            }) {
+                Text("Continue")
+                    .font(.system(size: 20))
+                    .frame(width: 100, height: 35)
+                    .foregroundStyle(Color.white)
+                    .clipShape(Capsule())
+            }.buttonStyle(.plain)
+                .glassEffect(.regular, in: Capsule())
+                .padding(.bottom, 20)
+        }.toolbar {
+            ToolbarItem(placement: .principal) {
+                Text("Pick parts")
+                    .font(.system(size: 25, weight: .bold, design: .default))
+            }.sharedBackgroundVisibility(.hidden)
         }
     }
     
