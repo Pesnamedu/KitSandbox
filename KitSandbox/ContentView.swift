@@ -59,11 +59,18 @@ struct ContentView: View {
             switch STATE {
             case "main": mainMenuView
             case "start": startMenuView
+            case "order": orderPartsListView
             case "trim": trimSongView
             case "editingKit": editingKitView
             case "deletingKit": deletingKitView
             case "addTrim": addTrimView
             default: debugTestView
+            }
+            Button(action: {
+                orderedKitPartsNames = kitPartsNames
+                STATE = "order"
+            }) {
+                Text("order")
             }
             GeometryReader { geometry in
                 ZStack {
@@ -767,6 +774,81 @@ struct ContentView: View {
             }.sharedBackgroundVisibility(.hidden)
         }
     }
+    
+    @State private var orderedKitPartsNames: [String] = []
+    @State private var newPartName: String = ""
+    var orderPartsListView: some View {
+        VStack {
+            Text("Drag to reorder parts")
+                .font(.title)
+            List {
+                ForEach(0..<orderedKitPartsNames.count, id: \.self) { index in
+                    
+                    ZStack {
+                        UnevenRoundedRectangle(topLeadingRadius: index == listIndexes.min() ? 20 : 2, bottomLeadingRadius: index == listIndexes.max() ? 20 : 0, bottomTrailingRadius: index == listIndexes.max() ? 20 : 0, topTrailingRadius: index == listIndexes.min() ? 20 : 2)
+                            .foregroundStyle(Color.gray.opacity(Int(hoveringOver) ?? 999 == index ? 0.2 : 0.1))
+                            .frame(width: 350, height: 30)
+                        Text(orderedKitPartsNames[index])
+                            .font(.system(size: 20))
+                            .frame(height: 30)
+                        HStack {
+                            Button(action: {
+                                
+                            }) {
+                                Circle()
+                                    .frame(width: 20)
+                                    .foregroundStyle(Color.red.opacity(Int(hoveringOver) ?? 999 == index ? 0.9 : 0))
+                                    .overlay() {
+                                        Image(systemName: "minus")
+                                            .opacity(Int(hoveringOver) ?? 999 == index ? 0.9 : 0)
+                                    }
+                            }.buttonStyle(.plain)
+                                .padding(.leading, 5)
+                            
+                            Spacer()
+                            
+                            Image(systemName: "line.3.horizontal")
+                                .padding(.trailing, 10)
+                                .foregroundStyle(Color.white.opacity(Int(hoveringOver) ?? 999 == index ? 0.6 : 0))
+                        }
+                    }
+                    
+                    .onHover() { hover in
+                        if hover {
+                            hoveringOver = String(index)
+                        } else {
+                            hoveringOver = ""
+                        }
+                    }
+                    .onAppear() {
+                        listIndexes.append(index)
+                        isTextFieldFocused = false
+                    }
+                }
+                .onMove { source, destination in
+                    orderedKitPartsNames.move(fromOffsets: source, toOffset: destination)
+                }
+                .listRowSeparator(.hidden)
+                .listRowInsets(
+                    EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0)
+                )
+            }.listStyle(.plain)
+                .environment(\.defaultMinListRowHeight, 30)
+                .frame(maxWidth: 360, maxHeight: 560)
+            TextField("Name", text: $newPartName)
+                .focused($isTextFieldFocused)
+                .frame(width: 350)
+                .font(.system(size: 20))
+                .textFieldStyle(.roundedBorder)
+                .multilineTextAlignment(.center)
+                .onSubmit {
+                    isTextFieldFocused = false
+                    orderedKitPartsNames.append(newPartName)
+                }
+                .padding(.bottom, 20)
+        }
+    }
+    
     //MARK: TrimSlider
     @State private var trimingWithTextField: String = "none"
     @State private var trimThumbSizeMultiplier: CGFloat = 1
