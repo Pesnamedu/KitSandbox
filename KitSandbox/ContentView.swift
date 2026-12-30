@@ -242,6 +242,8 @@ struct ContentView: View {
     //MARK: kit UI
     func kitInspectUI() -> some View { //how do I name this
         ZStack {
+            let kitPartCount = kitsTrimms.keys.filter{ $0.id == kitID }.count
+            let kitPartList = kitsTrimms.keys.filter{ $0.id == kitID }.map { $0.kitPart }
             if winX <= 840 {
                 ScrollView {
                     VStack {
@@ -249,14 +251,14 @@ struct ContentView: View {
                             .frame(width: 400, height: 20)
                             .foregroundStyle(Color.black.opacity(0.00001))
                         
-                        ForEach(0...13, id: \.self) { index in
-                            if kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.endTrim != 0 {
+                        ForEach(0..<kitPartCount, id: \.self) { index in
+                            if kitsTrimms[trimKey(id: kitID, kitPart: kitPartList[index])]?.endTrim != 0 {
                                 ZStack {
                                     VStack(spacing: 3) {
-                                        Text(kitPartsNames[index]).padding(.leading, 50)
+                                        Text(kitPartList[index]).padding(.leading, 50)
                                             .padding(.top, 6)
                                         //Spacer()
-                                        audioControls(url: kitSongURLs[kitID], start: kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.startTrim ?? -1, end: kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.endTrim ?? -1, playID: index, isTrimming: false)
+                                        audioControls(url: kitSongURLs[kitID], start: kitsTrimms[trimKey(id: kitID, kitPart: kitPartList[index])]?.startTrim ?? -1, end: kitsTrimms[trimKey(id: kitID, kitPart: kitPartList[index])]?.endTrim ?? -1, playID: index, isTrimming: false)
                                         //.padding(.trailing, 160)
                                             .frame(height: 30)
                                         
@@ -294,14 +296,14 @@ struct ContentView: View {
                                 .frame(width: 400, height: 20)
                                 .foregroundStyle(Color.black.opacity(0.00001))
                             
-                            ForEach(0...13, id: \.self) { index in
-                                if kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.endTrim != 0 {
+                            ForEach(0..<kitPartCount, id: \.self) { index in
+                                if kitsTrimms[trimKey(id: kitID, kitPart: kitPartList[index])]?.endTrim != 0 {
                                     ZStack {
                                         VStack(spacing: 3) {
-                                            Text(kitPartsNames[index]).padding(.leading, 50)
+                                            Text(kitPartList[index]).padding(.leading, 50)
                                                 .padding(.top, 6)
                                             //Spacer()
-                                            audioControls(url: kitSongURLs[kitID], start: kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.startTrim ?? -1, end: kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.endTrim ?? -1, playID: index, isTrimming: false)
+                                            audioControls(url: kitSongURLs[kitID], start: kitsTrimms[trimKey(id: kitID, kitPart: kitPartList[index])]?.startTrim ?? -1, end: kitsTrimms[trimKey(id: kitID, kitPart: kitPartList[index])]?.endTrim ?? -1, playID: index, isTrimming: false)
                                             //.padding(.trailing, 160)
                                                 .frame(height: 30)
                                             
@@ -345,7 +347,7 @@ struct ContentView: View {
                         }
                     }
                     
-                }
+                }.onAppear() {print(kitPartList)}
             }
         }
     }
