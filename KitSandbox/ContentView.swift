@@ -163,13 +163,20 @@ struct ContentView: View {
                         .onHover() { hover in
                             if hover {
                                 hoveringOver = "editKitParts"
+                                buttonFrame = 40
                                 withAnimation(.spring(response: 0.4, dampingFraction: 0.7, blendDuration: 0)) {
                                     buttonFrame = 140
                                 }
                             } else {
                                 hoveringOver = ""
-                                withAnimation(.spring(response: 0.4, dampingFraction: 0.5, blendDuration: 0)) {
-                                    buttonFrame = 40
+                                //buttonFrame = 140
+                                Task {
+                                    try? await Task.sleep(nanoseconds: 300_000_000)
+                                    if hoveringOver == "" {
+                                        withAnimation(.spring(response: 0.4, dampingFraction: 0.5, blendDuration: 0)) {
+                                            buttonFrame = 40
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -317,6 +324,7 @@ struct ContentView: View {
                             if isChoosingToEdit {
                                 Button(action: {
                                     if !isLoading {
+                                        pickedCustomPartName = false
                                         STATE = "addTrim"
                                     }
                                 }) {
@@ -1412,73 +1420,148 @@ struct ContentView: View {
     //MARK: Add trim
     @State private var customKitPartName: String = ""
     @State private var listIndexes: [Int] = []
+    @State private var pickedCustomPartName: Bool = false
     var addTrimView: some View {
         ZStack {
-            VStack {
-                Text("Pick a part name:")
-                    .font(.title)
-                    .foregroundStyle(Color.white)
-                VStack(alignment: .center, spacing: 3) {
-                    ForEach(0..<kitPartsNames.count, id: \.self) { index in
-                        if let values = kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])] {
-                            if values.endTrim == 0.0 {
-                                Button( action: {
-                                    isTextFieldFocused = false
-                                    customKitPartName = kitPartsNames[index]
-                                }) {
-                                    ZStack {
-                                        UnevenRoundedRectangle(topLeadingRadius: index == listIndexes.min() ? 20 : 2, bottomLeadingRadius: index == kitPartsNames.count-1 ? 20 : 0, bottomTrailingRadius: index == kitPartsNames.count-1 ? 20 : 0, topTrailingRadius:  index == listIndexes.min() ? 20 : 2)
-                                            .foregroundStyle(Color.gray.opacity(Int(hoveringOver) ?? 999 == index ? 0.2 : 0.1))
-                                            .frame(width: 350, height: 30)
-                                        Text(kitPartsNames[index])
-                                            .font(.system(size: 20))
-                                            .frame(height: 30)
-                                            .background() {
-                                                
-                                            }.allowsHitTesting(true)
-                                    }
-                                    
-                                }.buttonStyle(.plain)
-                                    .onHover() { hover in
-                                        if hover {
-                                            hoveringOver = String(index)
-                                        } else {
-                                            hoveringOver = ""
-                                        }
-                                    }
-                                    .onAppear() {
-                                        listIndexes.append(index)
+            if !pickedCustomPartName {
+                VStack {
+                    Text("Pick a part name:")
+                        .font(.title)
+                        .foregroundStyle(Color.white)
+                    VStack(alignment: .center, spacing: 3) {
+                        ForEach(0..<kitPartsNames.count, id: \.self) { index in
+                            if let values = kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])] {
+                                if values.endTrim == 0.0 {
+                                    Button( action: {
                                         isTextFieldFocused = false
-                                    }
+                                        customKitPartName = kitPartsNames[index]
+                                    }) {
+                                        ZStack {
+                                            UnevenRoundedRectangle(topLeadingRadius: index == listIndexes.min() ? 20 : 2, bottomLeadingRadius: index == listIndexes.max() ? 20 : 0, bottomTrailingRadius: index == listIndexes.max() ? 20 : 0, topTrailingRadius:  index == listIndexes.min() ? 20 : 2)
+                                                .foregroundStyle(Color.gray.opacity(Int(hoveringOver) ?? 999 == index ? 0.2 : 0.1))
+                                                .frame(width: 350, height: 30)
+                                            Text(kitPartsNames[index])
+                                                .font(.system(size: 20))
+                                                .frame(height: 30)
+                                        }
+                                        
+                                    }.buttonStyle(.plain)
+                                        .onHover() { hover in
+                                            if hover {
+                                                hoveringOver = String(index)
+                                            } else {
+                                                hoveringOver = ""
+                                            }
+                                        }
+                                        .onAppear() {
+                                            listIndexes.append(index)
+                                            isTextFieldFocused = false
+                                        }
+                                }
                             }
                         }
+                    }.background() {
+                        RoundedRectangle(cornerRadius: 26)
+                            .foregroundStyle(.ultraThinMaterial)
+                            .frame(width: 362, height: CGFloat(listIndexes.count*33)+8)
                     }
-                }.background() {
-                    RoundedRectangle(cornerRadius: 25)
-                        .foregroundStyle(.ultraThinMaterial)
-                        .frame(width: 360, height: CGFloat(kitPartsNames.count*10))
-                }
-                Text("Or make your own:")
-                    .font(.title)
-                    .foregroundStyle(Color.white)
-                    .padding(.top, 50)
-                TextField("Name", text: $customKitPartName)
-                    .focused($isTextFieldFocused)
-                    .frame(width: 350)
-                    .font(.system(size: 20))
-                    .multilineTextAlignment(.center)
-                    .onSubmit {
-                        isTextFieldFocused = false
-                    }
-                Spacer()
-            }.padding(.top, 50)
-            VStack {
-                Spacer()
-                Text("Name: \"\(customKitPartName)\"")
-                    .font(.system(size: 20))
-                    .padding(.bottom, 20)
-                Button(action: {
+                    Text("Or make your own:")
+                        .font(.title)
+                        .foregroundStyle(Color.white)
+                        .padding(.top, 15)
+                    TextField("Name", text: $customKitPartName)
+                        .focused($isTextFieldFocused)
+                        .frame(width: 350)
+                        .font(.system(size: 20))
+                        .textFieldStyle(.roundedBorder)
+                        .multilineTextAlignment(.center)
+                        .onSubmit {
+                            isTextFieldFocused = false
+                        }
+                    Spacer()
+                }.padding(.top, 50)
+                VStack {
+                    Spacer()
                     
+                    HStack(spacing: 0) {
+                        Button(action: {
+                            customKitPartName = ""
+                            listIndexes.removeAll()
+                            STATE = ""
+                        }) {
+                            ZStack {
+                                Capsule()
+                                    .frame(width: 75, height: 25)
+                                    .foregroundStyle(Color.gray.opacity(hoveringOver == "cancel" ? 0.12 : 0))
+                                Text("Cancel")
+                                    .font(.system(size: 20))
+                                    .frame(width: 85, height: 35)
+                                    .foregroundStyle(customKitPartName != "" ? Color.white : Color.gray)
+                                    .clipShape(Capsule())
+                            }
+                        }.onHover() { hover in
+                            if hover {
+                                hoveringOver = "cancel"
+                            } else {
+                                hoveringOver = ""
+                            }
+                        }
+                        Rectangle()
+                            .frame(width: 1, height: 20)
+                        Button(action: {
+                            if customKitPartName != "" {
+                                Task {
+                                    do {
+                                        player = try AVAudioPlayer(contentsOf: songURL)
+                                        print("Setting range to 0.0 ... \(Double(player?.duration ?? 0.67))")
+                                        range = 0.0...1
+                                        songsDurations.append(Float(player?.duration ?? 0.67))
+                                        print(player?.duration ?? "Err loading duration")
+                                    } catch {
+                                        print("Failed to load duration: \\(error)")
+                                    }
+                                    print("Songs Durations \(songsDurations)")
+                                    range = 0...1
+                                    pickedCustomPartName = true
+                                }
+                                do {
+                                    waveform = try makeWaveform(from: songURL)
+                                    print(waveform)
+                                } catch {
+                                    print("error making waveform")
+                                }
+                                
+                            }
+                        }) {
+                            ZStack {
+                                Capsule()
+                                    .frame(width: 90, height: 25)
+                                    .foregroundStyle(Color.gray.opacity(hoveringOver == "continue" ? 0.12 : 0))
+                                Text("Continue")
+                                    .font(.system(size: 20))
+                                    .frame(width: 100, height: 35)
+                                    .foregroundStyle(customKitPartName != "" ? Color.white : Color.gray)
+                                    .clipShape(Capsule())
+                            }
+                        }.onHover() { hover in
+                            if hover {
+                                hoveringOver = "continue"
+                            } else {
+                                hoveringOver = ""
+                            }
+                        }
+                    }.buttonStyle(.plain)
+                        .glassEffect(.regular, in: Capsule())
+                        .padding(.bottom, 50)
+                }
+            } else {
+                
+                trimSlider()
+                    .offset(y: -150)
+                Button(action: {
+                    player?.stop()
+                    kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[partNumber])] = trimValues(startTrim: previewStart, endTrim: previewEnd)
+                    STATE = "main"
                 }) {
                     Text("Continue")
                         .font(.system(size: 20))
@@ -1486,13 +1569,12 @@ struct ContentView: View {
                         .foregroundStyle(customKitPartName != "" ? Color.white : Color.gray)
                         .clipShape(Capsule())
                 }.buttonStyle(.plain)
-                        .glassEffect(.regular, in: Capsule())
-                        .padding(.bottom, 50)
+                    .glassEffect(.regular, in: Capsule())
+                    .padding(.top, 50)
             }
-            
         }.toolbar {
             ToolbarItem(placement: .principal) {
-                Text("Choose name")
+                Text(pickedCustomPartName ? "Trim song" : "Choose name")
                     .font(.system(size: 25, weight: .bold, design: .default))
             }.sharedBackgroundVisibility(.hidden)
         }
