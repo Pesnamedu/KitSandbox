@@ -783,16 +783,6 @@ struct ContentView: View {
                 .font(.title)
                 .padding(.top, 20)
             ZStack {
-                /*
-                VStack {
-                    RoundedRectangle(cornerRadius: 26)
-                        .foregroundStyle(.ultraThinMaterial)
-                        .frame(width: 366, height: CGFloat(orderedKitPartsNames.count*33)+11.5, alignment: .top)
-                        .padding(.top, 14)
-                        .padding(.leading, 2)
-                    Spacer()
-                }
-                 */
                 List {
                     ForEach(0..<orderedKitPartsNames.count, id: \.self) { index in
                         ZStack {
@@ -846,20 +836,41 @@ struct ContentView: View {
                 }.listStyle(.plain)
                     .scrollContentBackground(.hidden)
                     .environment(\.defaultMinListRowHeight, 33)
-                    .frame(maxWidth: 370)//, maxHeight: 560)
+                    .frame(maxWidth: 370)
             }
-            //Spacer()
-            TextField("Name", text: $newPartName)
-                .focused($isTextFieldFocused)
-                .frame(width: 350)
-                .font(.system(size: 20))
-                .textFieldStyle(.roundedBorder)
-                .multilineTextAlignment(.center)
-                .onSubmit {
-                    isTextFieldFocused = false
-                    orderedKitPartsNames.append(newPartName)
-                }
-                .padding(.bottom, 20)
+            HStack {
+                TextField("Name", text: $newPartName)
+                    .focused($isTextFieldFocused)
+                    .frame(width: 320)
+                    .font(.system(size: 20))
+                    .textFieldStyle(.plain)
+                    .multilineTextAlignment(.center)
+                    .onSubmit {
+                        isTextFieldFocused = false
+                        if !orderedKitPartsNames.contains(newPartName) {
+                            orderedKitPartsNames.append(newPartName)
+                        }
+                    }
+                    .background {
+                        RoundedRectangle(cornerRadius: 20)
+                            .frame(width: 320, height: 30)
+                            .foregroundStyle(.ultraThinMaterial)
+                    }
+                Button(action: {
+                    if !orderedKitPartsNames.contains(newPartName) {
+                        orderedKitPartsNames.append(newPartName)
+                    }
+                }) {
+                    Circle()
+                        .frame(width: 30)
+                        .foregroundStyle(.ultraThinMaterial)
+                        .overlay() {
+                            Image(systemName: "plus")
+                                .foregroundStyle(!orderedKitPartsNames.contains(newPartName) ? Color.white.opacity(1) : Color.white.opacity(0.3))
+                                .font(.system(size: 20))
+                        }
+                }.buttonStyle(.plain)
+            }.padding(.bottom, 20)
             Button(action: {
                 STATE = "trim"
             }) {
