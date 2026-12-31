@@ -54,6 +54,7 @@ struct ContentView: View {
     @State private var winY: Double = 1500
     //MARK: Body
     let timer = Timer.publish(every: 0.02, on: .main, in: .common).autoconnect()
+    @State private var count: Int = 0
     var body: some View {
         ZStack {
             switch STATE {
@@ -66,12 +67,7 @@ struct ContentView: View {
             case "addTrim": addTrimView
             default: debugTestView
             }
-            Button(action: {
-                orderedKitPartsNames = kitPartsNames
-                STATE = "order"
-            }) {
-                Text("order")
-            }
+            
             GeometryReader { geometry in
                 ZStack {
                     Text("X \(winX); Y \(winY)")
@@ -96,6 +92,14 @@ struct ContentView: View {
                     isPlaying = false
                 }
             }
+            if count >= 100 {
+                print("----------------------------------\(timer)---------------------------------")
+                print(kitsTrimms)
+                print("State: \(STATE), OrderedKitPartList:")
+                print(orderedKitPartsNames)
+                count = 0
+            }
+            count += 1
         }
     }
     @State private var isChoosingToEdit: Bool = false //runing out of ideas for variable names
@@ -423,9 +427,11 @@ struct ContentView: View {
     }
     func deleteKitPartButton(index: Int) -> some View {
         ZStack {
+            //let kitPartCount = kitsTrimms.keys.filter{ $0.id == kitID }.count
+            let kitPartList = kitsTrimms.keys.filter{ $0.id == kitID }.map { $0.kitPart }
             Button(action: {
-                kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.startTrim = 0.0
-                kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.endTrim = 0.0
+                kitsTrimms[trimKey(id: kitID, kitPart: kitPartList[index])]?.startTrim = 0.0
+                kitsTrimms[trimKey(id: kitID, kitPart: kitPartList[index])]?.endTrim = 0.0
             }) {
                 Image(systemName: "trash")
                     .font(.system(size: 15))
@@ -587,8 +593,9 @@ struct ContentView: View {
                         
                         HStack(spacing: 0) {
                             Button(action: {
-                                STATE = "start"
                                 kitID = kitNames.count
+                                orderedKitPartsNames = kitPartsNames
+                                STATE = "start"
                             }) {
                                 UnevenRoundedRectangle(topLeadingRadius: 20, bottomLeadingRadius: 20, bottomTrailingRadius: 0, topTrailingRadius: 0)
                                     .frame(width: buttonFrame + 10, height: 45)
@@ -774,7 +781,7 @@ struct ContentView: View {
             }.sharedBackgroundVisibility(.hidden)
         }
     }
-    
+    //MARK: Order parts
     @State private var orderedKitPartsNames: [String] = []
     @State private var newPartName: String = ""
     var orderPartsListView: some View {
@@ -872,6 +879,7 @@ struct ContentView: View {
                 }.buttonStyle(.plain)
             }.padding(.bottom, 20)
             Button(action: {
+                partNumber = 0
                 STATE = "trim"
             }) {
                 Text("Continue")
@@ -887,6 +895,16 @@ struct ContentView: View {
                 Text("Pick parts")
                     .font(.system(size: 25, weight: .bold, design: .default))
             }.sharedBackgroundVisibility(.hidden)
+            ToolbarItem(placement: .navigation) {
+                Button(action: {
+                    player?.pause()
+                    isPlaying = false
+                    loadedWaveForm = false
+                    STATE = "main"
+                }) {
+                    Image(systemName: "house.fill")
+                }
+            }
         }
     }
     
@@ -1276,7 +1294,7 @@ struct ContentView: View {
                             }
                             print("Songs Durations \(songsDurations)")
                             partNumber = 0
-                            STATE = "trim"
+                            STATE = "order"
                         }
                         do {
                             waveform = try makeWaveform(from: songURL)
@@ -1428,7 +1446,7 @@ struct ContentView: View {
     var trimSongView: some View {
         ZStack {
             VStack {
-                Text(kitPartsNames[partNumber])
+                Text(orderedKitPartsNames[partNumber])
                     .font(.title)
                     .padding(.top, 160)
                 Text(kitPartsHints[partNumber])
@@ -1443,8 +1461,8 @@ struct ContentView: View {
                     if partNumber > 0 {
                         Button(action: {
                             partNumber -= 1
-                            let start = kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[partNumber])]?.startTrim ?? 0.0
-                            let end = kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[partNumber])]?.endTrim ?? 0.0
+                            let start = kitsTrimms[trimKey(id: kitID, kitPart: orderedKitPartsNames[partNumber])]?.startTrim ?? 0.0
+                            let end = kitsTrimms[trimKey(id: kitID, kitPart: orderedKitPartsNames[partNumber])]?.endTrim ?? 0.0
                             player?.stop()
                             previewStart = start
                             previewEnd = end
@@ -1467,12 +1485,12 @@ struct ContentView: View {
                     }
                     Button(action: {
                         player?.stop()
-                        kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[partNumber])] = trimValues(startTrim: previewStart, endTrim: previewEnd)
-                        if partNumber == 13 {
+                        kitsTrimms[trimKey(id: kitID, kitPart: orderedKitPartsNames[partNumber])] = trimValues(startTrim: previewStart, endTrim: previewEnd)
+                        if partNumber == orderedKitPartsNames.count-1 {
                             STATE = ""
                         } else {
                             partNumber += 1
-                            if let values = kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[partNumber])] {
+                            if let values = kitsTrimms[trimKey(id: kitID, kitPart: orderedKitPartsNames[partNumber])] {
                                 let start = values.startTrim
                                 let end = values.endTrim
                                 player?.stop()
@@ -1516,7 +1534,7 @@ struct ContentView: View {
                         .frame(width: 1, height: 20)
                     Button(action: {
                         player?.stop()
-                        kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[partNumber])] = trimValues(startTrim: previewStart, endTrim: previewEnd)
+                        kitsTrimms[trimKey(id: kitID, kitPart: orderedKitPartsNames[partNumber])] = trimValues(startTrim: previewStart, endTrim: previewEnd)
                         STATE = ""
                     }) {
                         Text("Save")
