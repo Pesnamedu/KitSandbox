@@ -54,7 +54,6 @@ struct ContentView: View {
     @State private var winY: Double = 1500
     //MARK: Body
     let timer = Timer.publish(every: 0.02, on: .main, in: .common).autoconnect()
-    @State private var count: Int = 0
     var body: some View {
         ZStack {
             switch STATE {
@@ -92,14 +91,6 @@ struct ContentView: View {
                     isPlaying = false
                 }
             }
-            if count >= 100 {
-                print("----------------------------------\(timer)---------------------------------")
-                print(kitsTrimms)
-                print("State: \(STATE), OrderedKitPartList:")
-                print(orderedKitPartsNames)
-                count = 0
-            }
-            count += 1
         }
     }
     @State private var isChoosingToEdit: Bool = false //runing out of ideas for variable names
