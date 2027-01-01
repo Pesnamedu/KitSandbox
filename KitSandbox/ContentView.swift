@@ -535,27 +535,10 @@ struct ContentView: View {
                                             }
                                         }.buttonStyle(.plain)
                                         Text(kitNames[index])
-                                            .padding(.top, 180)
+                                            .padding(.top, 170)
+                                            .font(.system(size: 15))
                                     }.frame(width: 150, height: 180)
-                                }/* else if !isDeletingKits && !isEditingKits {
-                                    ZStack {
-                                        Button(action: {
-                                            STATE = "start"
-                                            kitID = kitNames.count
-                                        }) {
-                                            ZStack {
-                                                RoundedRectangle(cornerRadius: 18)
-                                                    .foregroundStyle(Color.blue)
-                                                    .frame(width: 150, height: 150)
-                                                Image(systemName: "plus.app")
-                                                    .font(.system(size: 100))
-                                            }
-                                        }.buttonStyle(.plain)
-                                        Text("Create a new kit")
-                                            .padding(.top, 180)
-                                    }
                                 }
-                                */
                             }
                         }.padding(.top, 10)
                     }.padding(.horizontal, 20)
@@ -1239,7 +1222,9 @@ struct ContentView: View {
             
             TextField("Kit name", text: $songName)
                 .frame(width: 150)
+                .font(.system(size: 15))
                 .multilineTextAlignment(.center)
+                //.textFieldStyle(.plain)
             if songURL == URL(fileURLWithPath: "") {
                 Button("Select song...") {
                     print(songURL)
@@ -1816,92 +1801,167 @@ struct ContentView: View {
     
     var deletingKitView: some View {
         ZStack {
-            ZStack {
-                VStack {
-                    if let nsImage = loadImage(from: kitImageURLs[kitID]) {
-                        Image(nsImage: nsImage)
-                            .resizable()
-                            .scaledToFit()
+            VStack {
+                if let nsImage = loadImage(from: kitImageURLs[kitID]) {
+                    Image(nsImage: nsImage)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 150, height: 150)
+                        .clipShape(RoundedRectangle(cornerRadius: 18))
+                } else {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 18)
+                            .foregroundStyle(Color.gray)
                             .frame(width: 150, height: 150)
-                            .clipShape(RoundedRectangle(cornerRadius: 18))
-                    } else {
-                        ZStack {
-                            RoundedRectangle(cornerRadius: 18)
-                                .foregroundStyle(Color.gray)
-                                .frame(width: 150, height: 150)
-                            Image(systemName: "photo")
-                                .font(.system(size: 80))
+                        Image(systemName: "photo")
+                            .font(.system(size: 80))
+                    }
+                }
+                Text(kitNames[kitID])
+                    .font(.system(size: 15))
+            }
+            VStack {
+                Text("Confirm deletion")
+                    .font(.title)
+                    .padding(.top, 50)
+                Text("This action cannot be undone.")
+                Spacer()
+            }
+            VStack {
+                HStack(spacing: 0) {
+                    Button(action: {
+                        STATE = "main"
+                        isDeletingKits = false
+                    }) {
+                        UnevenRoundedRectangle(topLeadingRadius: 20, bottomLeadingRadius: 20, bottomTrailingRadius: 0, topTrailingRadius: 0)
+                            .opacity(0)
+                            .frame(width: buttonFrame, height: 45)
+                            .overlay() {
+                                ZStack {
+                                    Image(systemName: "chevron.left")
+                                        .font(.system(size: 20))
+                                        .offset(x: -0.5*(buttonFrame-40))
+                                        .opacity(1-(buttonFrame-80)/20)
+                                    Image(systemName: "chevron.left")
+                                        .foregroundStyle(Color.blue)
+                                        .font(.system(size: 20))
+                                        .offset(x: -0.5*(buttonFrame-40))
+                                        .opacity((buttonFrame-80)/20)
+                                }
+                            }
+                            .background {
+                                Capsule()
+                                    .frame(width: buttonFrame-10, height: 35)
+                                    .foregroundStyle(Color.gray.opacity(hoveringOver == "cancel" ? (buttonFrame-80)/200 : 0))
+                            }
+                    }.buttonStyle(.plain)
+                        .onHover() { hover in
+                            if hover {
+                                hoveringOver = "cancel"
+                            } else {
+                                hoveringOver = ""
+                            }
+                        }
+                        .overlay() {
+                            Text("Cancel")
+                                .font(.system(size: 15))
+                                .opacity((buttonFrame-80)/20)
+                                .offset(x: 10)
+                                .allowsHitTesting(false)
+                        }
+                    
+                    Rectangle()
+                        .frame(width: 1, height: 20)
+                        .opacity(0.4)
+                    
+                    Button(action: {
+                        print("DELETING \(kitNames[kitID])")
+                        print(kitNames)
+                        print(kitSongURLs)
+                        print(songsDurations)
+                        print(kitImageURLs)
+                        print("------------------filtered--------------------")
+                        print(kitsTrimms.filter{ $0.key.id == kitID })
+                        print("-----------------all---------------------")
+                        print(kitsTrimms)
+                        print("-*--*--*--*--*--*--*--*--*--*--*DELETING*--*--*--*--*--*--*--*--*--*--*-")
+                        
+                        kitsTrimms = kitsTrimms.filter { $0.key.id != kitID }
+                        kitNames.remove(at: kitID)
+                        kitSongURLs.remove(at: kitID)
+                        //songsDurations.remove(at: kitID)
+                        kitImageURLs.remove(at: kitID)
+                        STATE = "main"
+                        isDeletingKits = false
+                        
+                        print("-----------------all---------------------")
+                        print(kitsTrimms)
+                        print("------------------filtered--------------------")
+                        print(kitsTrimms.filter{ $0.key.id == kitID })
+                        print("--------------------------------------")
+                        print(kitNames)
+                        print(kitSongURLs)
+                        print(songsDurations)
+                        print(kitImageURLs)
+                    }) {
+                        UnevenRoundedRectangle(topLeadingRadius: 0, bottomLeadingRadius: 0, bottomTrailingRadius: 20, topTrailingRadius: 20)
+                            .opacity(0)
+                            .frame(width: buttonFrame+10, height: 45)
+                            .overlay() {
+                                ZStack {
+                                    Image(systemName: "trash")
+                                        .font(.system(size: 20))
+                                        .offset(x: 0.5*(buttonFrame-40))
+                                        .opacity(1-(buttonFrame-80)/20)
+                                    Image(systemName: "trash")
+                                        .foregroundStyle(Color.red)
+                                        .font(.system(size: 20))
+                                        .offset(x: 0.5*(buttonFrame-40))
+                                        .opacity((buttonFrame-80)/20)
+                                }
+                            }
+                            .background {
+                                Capsule()
+                                    .frame(width: buttonFrame, height: 35)
+                                    .foregroundStyle(Color.gray.opacity(hoveringOver == "trash" ? (buttonFrame-80)/200 : 0))
+                            }
+                    }.buttonStyle(.plain)
+                        .onHover() { hover in
+                            if hover {
+                                hoveringOver = "trash"
+                            } else {
+                                hoveringOver = ""
+                            }
+                        }
+                        .overlay() {
+                            Text("Delete")
+                                .font(.system(size: 15))
+                                .opacity((buttonFrame-40)/60)
+                                .offset(x: -15)
+                                .allowsHitTesting(false)
+                        }
+                    
+                }.glassEffect(.regular, in: Capsule())
+                    .padding(.top, 300)
+                    .onHover() { hover in
+                        if hover {
+                            withAnimation(.spring(response: 0.4, dampingFraction: 0.7, blendDuration: 0)) {
+                                buttonFrame = 100
+                            }
+                        } else {
+                            withAnimation(.spring(response: 0.4, dampingFraction: 0.5, blendDuration: 0)) {
+                                buttonFrame = 40
+                            }
                         }
                     }
-                    Text(kitNames[kitID])
-                }
-                VStack {
-                    Text("Confirm deletion")
-                    HStack {
-                        Button(action: {
-                            STATE = "main"
-                            isDeletingKits = false
-                        }) {
-                            Image(systemName: "xmark")
-                                .font(.system(size: 20))
-                        }.buttonStyle(.glass)
-                        Button(action: {
-                            print("DELETING \(kitNames[kitID])")
-                            
-                            print(kitNames)
-                            print(kitSongURLs)
-                            print(songsDurations)
-                            print(kitImageURLs)
-                            print(kitsTrimms)
-                            kitsTrimms = kitsTrimms.filter { $0.key.id != kitID }
-                            kitNames.remove(at: kitID)
-                            kitSongURLs.remove(at: kitID)
-                            //songsDurations.remove(at: kitID)
-                            kitImageURLs.remove(at: kitID)
-                            STATE = "main"
-                            isDeletingKits = false
-                            print(kitsTrimms)
-                            print(kitNames)
-                            print(kitSongURLs)
-                            print(songsDurations)
-                            print(kitImageURLs)
-                        }) {
-                            Image(systemName: "checkmark")
-                                .font(.system(size: 20))
-                        }.buttonStyle(.glassProminent)
-                    }.padding(.top, 250)
-                }
-            }.padding(.trailing, 450)
-            
-            
-            
-            ScrollView {
-                VStack {
-                    Rectangle()
-                        .frame(width: 400, height: 20)
-                        .foregroundStyle(Color.black.opacity(0.00001))
-                    ForEach(0...13, id: \.self) { index in
-                        VStack {
-                            Text(kitPartsNames[index]).padding(.leading, 50)
-                            //Spacer()
-                            audioControls(url: kitSongURLs[kitID], start: kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.startTrim ?? -1, end: kitsTrimms[trimKey(id: kitID, kitPart: kitPartsNames[index])]?.endTrim ?? -1, playID: index, isTrimming: false)
-                            //.padding(.trailing, 160)
-                                .frame(height: 30)
-                            
-                        }
-                    }
-                    Rectangle()
-                        .frame(width: 300, height: 20)
-                        .foregroundStyle(Color.black.opacity(0.00001))
-                }
-            }.padding(.leading, 200)
+            }
             
         }
         .toolbar() {
             ToolbarItem(placement: .principal) {
                 HStack {
                     Image(systemName: "trash")
-                        .font(.system(size: 25))
+                        .font(.system(size: 20))
                     Text("Deleting \(kitNames[kitID])")
                         .font(.system(size: 25, weight: .bold, design: .default))
                 }
